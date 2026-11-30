@@ -148,6 +148,7 @@ function ProdutosTab() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
 
   async function loadProducts() {
     setIsLoading(true);
@@ -194,7 +195,27 @@ function ProdutosTab() {
   function getCategoryName(id: number) {
     return CATEGORIES.find((c) => c.id === id)?.name || "—";
   }
+  // 👇 FUNÇÃO NOVA: LIGAR E DESLIGAR DIRETO NA TABELA
+  async function toggleAvailability(product: Product) {
+    const newStatus = !product.available;
+    setUpdatingId(product.id);
 
+    const { error } = await supabase
+      .from("products")
+      .update({ available: newStatus })
+      .eq("id", product.id);
+
+    if (error) {
+      alert("Erro ao atualizar: " + error.message);
+    } else {
+      setProducts((current) =>
+        current.map((p) =>
+          p.id === product.id ? { ...p, available: newStatus } : p
+        )
+      );
+    }
+    setUpdatingId(null);
+  }
   return (
     <>
       <div
@@ -386,8 +407,35 @@ function ProdutosTab() {
                         )}
                       </div>
                     </td>
-                    <td style={tdStyle}>
-                      {p.available ? "✅ Sim" : "❌ Não"}
+                                        <td style={tdStyle}>
+                      {/* 👇 BOTÃO NOVO DE LIGAR/DESLIGAR DIRETO NA TABELA */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation(); // Impede de abrir o editor ao clicar
+                          toggleAvailability(p);
+                        }}
+                        disabled={updatingId === p.id}
+                        style={{
+                          padding: "4px 10px",
+                          borderRadius: 12,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          border: p.available ? "1px solid #166534" : "1px solid #fecaca",
+                          background: p.available ? "#f0fdf4" : "#fef2f2",
+                          color: p.available ? "#166534" : "#991b1b",
+                          cursor: updatingId === p.id ? "wait" : "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
+                        {updatingId === p.id
+                          ? "..."
+                          : p.available
+                          ? "✅ Sim"
+                          : "❌ Não"}
+                      </button>
                     </td>
                     <td style={{ ...tdStyle, color: "#7a7a72" }}>
                       {p.is_complement ? "Sim" : "Não"}
