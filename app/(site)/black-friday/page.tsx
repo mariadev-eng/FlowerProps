@@ -38,8 +38,10 @@ export default function BlackFridayPage() {
       } else {
         const allProducts = (data as Product[]) ?? [];
         
-        // FILTRO INTELIGENTE: Aceita tanto old_price quanto black_friday_price como o "preço promocional"
+        // FILTRO INTELIGENTE: Só exibe se estiver DISPONÍVEL e com preço promocional
         const promoProducts = allProducts.filter((p) => {
+          if (!p.available) return false; // 👈 AQUI: Ignora produtos desmarcados no admin
+          
           const promoPrice = p.old_price || p.black_friday_price;
           return promoPrice !== null && promoPrice !== undefined && Number(promoPrice) > 0;
         });
