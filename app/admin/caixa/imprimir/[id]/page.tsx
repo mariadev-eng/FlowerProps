@@ -22,6 +22,8 @@ type Order = {
   customer_email: string;
   delivery_method: string;
   delivery_day: string | null;
+  scheduled_date: string | null; // 👈 ADICIONADO
+  scheduled_time: string | null; // 👈 ADICIONADO
   cep: string | null;
   street: string | null;
   number: string | null;
@@ -89,6 +91,18 @@ export default function ImprimirPedidoPage() {
       hour: "2-digit",
       minute: "2-digit",
     });
+  }
+
+  // 👇 NOVA FUNÇÃO: Formatar a data de entrega agendada bonitinha
+  function formatScheduledDate(dateStr: string | null) {
+    if (!dateStr) return "";
+    const date = new Date(dateStr + "T12:00:00");
+    
+    const dayName = date.toLocaleDateString("pt-BR", { weekday: "long" });
+    const formattedDayName = dayName.charAt(0).toUpperCase() + dayName.slice(1);
+    const formattedDate = date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+    
+    return `${formattedDayName}, ${formattedDate}`;
   }
 
   if (isLoading) {
@@ -159,6 +173,7 @@ export default function ImprimirPedidoPage() {
           fontSize: isThermal ? 11 : 13,
           color: "#000",
           background: "#fff",
+          paddingTop: isThermal ? 60 : 80, // Compensa a barra fixa em cima
         }}
       >
         {/* Header */}
@@ -180,7 +195,7 @@ export default function ImprimirPedidoPage() {
             FLOWER PROPS
           </div>
           <div style={{ fontSize: isThermal ? 10 : 11, marginTop: 2 }}>
-            {formatDate(order.created_at)}
+            Emitido em: {formatDate(order.created_at)}
           </div>
           <div
             style={{
@@ -201,6 +216,11 @@ export default function ImprimirPedidoPage() {
           <div>
             <strong>Telefone:</strong> {order.customer_phone}
           </div>
+          {order.customer_email && (
+            <div>
+              <strong>E-mail:</strong> {order.customer_email}
+            </div>
+          )}
         </div>
 
         {/* Entrega */}
@@ -231,11 +251,30 @@ export default function ImprimirPedidoPage() {
               {order.cep && <div>CEP {order.cep}</div>}
             </>
           ) : (
-            <div style={{ fontWeight: 700 }}>🏪 RETIRADA NO ATELIÊ</div>
+            <div style={{ fontWeight: 700, marginBottom: 4 }}>🏪 RETIRADA NO ATELIÊ</div>
+          )}
+
+          {/* 👇 NOVO BLOCO: DATA DE ENTREGA AGENDADA EM DESTAQUE */}
+          {(order.scheduled_date || order.scheduled_time) && (
+            <div
+              style={{
+                marginTop: 10,
+                padding: 8,
+                background: "#f0f0f0",
+                border: "1px solid #000",
+                borderRadius: 4,
+                fontWeight: 700,
+                fontSize: isThermal ? 11 : 13,
+              }}
+            >
+              📅 <strong>DATA DE ENTREGA:</strong>{" "}
+              {order.scheduled_date ? formatScheduledDate(order.scheduled_date) : "Não agendada"}
+              {order.scheduled_time && ` às ${order.scheduled_time}`}
+            </div>
           )}
         </div>
 
-              {/* Itens */}
+        {/* Itens */}
         <div
           style={{
             paddingTop: 8,
