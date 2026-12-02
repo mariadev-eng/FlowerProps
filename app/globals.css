@@ -6162,11 +6162,11 @@ body:has(.cart-drawer.active) {
     opacity: 1;
   }
 }
-@media print {
-  .site-header,
-  .footer,
-  .admin-sidebar, /* Se o admin tiver uma barra lateral */
-  .no-print {
-    display: none !important;
-  }
+/* =========================================================
+   ESCONDER O HEADER DA LOJA NO ADMIN
+   ========================================================= */
+
+/* Quando o body tiver a classe 'admin-route', esconde o header global */
+body.admin-route .site-header {
+  display: none !important;
 }
