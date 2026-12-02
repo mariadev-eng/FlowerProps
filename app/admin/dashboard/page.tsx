@@ -50,7 +50,7 @@ type ChristmasOrder = {
 export default function DashboardPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [subscriptions, setSubscriptions] = useState<SubscriptionOrder[]>([]);
-  const [natalOrders, setNatalOrders] = useState<ChristmasOrder[]>([]); // 👈 Estado do Natal
+  const [natalOrders, setNatalOrders] = useState<ChristmasOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -60,11 +60,12 @@ export default function DashboardPage() {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
-      // 1. Pedidos normais (pagos hoje)
+      // 1. Pedidos normais (pagos hoje e NÃO cancelados)
       const { data: ordersData } = await supabase
         .from("orders")
         .select("*, order_items:order_items(*)")
         .eq("payment_status", "paid")
+        .not("order_status", "eq", "cancelled") // 👈 CORREÇÃO: Ignora cancelados
         .gte("created_at", today.toISOString())
         .order("created_at", { ascending: false });
 
@@ -79,7 +80,7 @@ export default function DashboardPage() {
 
       setSubscriptions(subsData ?? []);
 
-      // 3. 👇 Pedidos de Natal pagos hoje
+      // 3. Pedidos de Natal pagos hoje
       const { data: natalData } = await supabase
         .from("christmas_quotes")
         .select("*")
@@ -106,12 +107,12 @@ export default function DashboardPage() {
     return o.order_items.some((item) => item.item_type === "product");
   });
 
-  // 👇 Soma do faturamento normal + faturamento de Natal
+  // Soma do faturamento normal + faturamento de Natal
   const faturamentoNormal = ordersWithProducts.reduce((sum, o) => sum + Number(o.total), 0);
   const faturamentoNatal = natalOrders.reduce((sum, o) => sum + Number(o.valor || 0), 0);
   const faturamentoHoje = faturamentoNormal + faturamentoNatal;
 
-  // 👇 Contagem de pedidos normais + Natal
+  // Contagem de pedidos normais + Natal
   const pedidosHoje = ordersWithProducts.length + natalOrders.length;
 
   const assinaturasAtivas = subscriptions.length;

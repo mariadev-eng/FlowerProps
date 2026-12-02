@@ -35,9 +35,9 @@ export default function Header() {
         <nav className="desktop-nav">
           <Link href="/">Início</Link>
           
-          {/* Black Friday mantida, mas sem o destaque forte para não competir com o Natal */}
-          <Link href="/black-friday">Black Friday</Link>
-          
+<Link href="/produtos">PRODUTOS</Link>
+{/* Ou, se você for criar a rota da coleção: */}
+<Link href="/colecao-natal">COLEÇÃO DE NATAL</Link>          
           {/* Aba alterada para Arranjo de Natal */}
           <Link href="/encomendas-natal" style={{ color: "#b88a44", fontWeight: 700 }}>
             🎄 Arranjo de Natal
