@@ -10,7 +10,7 @@ export default function SiteLayout({
 }) {
   return (
     <SiteProviders>
-      <Header />
+      <Header /> 
       {children}
       <CartClient />
       <CartToast />
