@@ -6162,3 +6162,11 @@ body:has(.cart-drawer.active) {
     opacity: 1;
   }
 }
+@media print {
+  .site-header,
+  .footer,
+  .admin-sidebar, /* Se o admin tiver uma barra lateral */
+  .no-print {
+    display: none !important;
+  }
+}
