@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { CartProvider } from "@/app/contexts/CartContext"; // 👈 IMPORTANTE: Importando o Provedor
+import { CartProvider } from "@/app/contexts/CartContext"; 
+import { SearchProvider } from "@/app/contexts/SearchContext"; // 👈 Importando o SearchProvider
+import Header from "@/app/components/Header"; // 👈 Importando o Header
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,8 +39,19 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <CartProvider> {/* 👈 Envolvendo o site inteiro com o Provedor */}
-          {children}
+        {/* 👇 Envolvendo tudo com os Provedores (Contextos) */}
+        <CartProvider>
+          <SearchProvider>
+            
+            {/* 👇 O Header Global aparecendo em todas as páginas */}
+            <Header />
+            
+            {/* 👇 O conteúdo de cada página */}
+            <main className="flex-1 flex flex-col">
+              {children}
+            </main>
+
+          </SearchProvider>
         </CartProvider>
       </body>
     </html>
