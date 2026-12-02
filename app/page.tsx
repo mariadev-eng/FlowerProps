@@ -5,6 +5,7 @@ import ProductCard from "@/app/components/ProductCard";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import Snow from "@/app/components/Snow";
+import Header from "@/app/components/Header"; // 👈 IMPORTANDO O HEADER
 import { useCart } from "@/app/contexts/CartContext";
 
 type Product = {
@@ -82,6 +83,7 @@ export default function Home() {
   return (
     <main>
       <Snow />
+      <Header /> {/* 👈 COLOCANDO O HEADER AQUI */}
 
       {/* 👇 BARRA VERDE ATUALIZADA PARA O NATAL */}
       <div className="announcement-bar" style={{ background: "#1e3a29", color: "#fff", textAlign: "center", padding: "10px", fontSize: "13px", fontWeight: 600, letterSpacing: "0.05em" }}>
