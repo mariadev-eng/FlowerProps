@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import ProductCard from "@/app/components/ProductCard";
-import { supabase } from "@/lib/supabase";
+import ProductCard from "../components/ProductCard"; // 👈 Caminho corrigido
+import { supabase } from "../../lib/supabase"; // 👈 Caminho corrigido
 import Link from "next/link";
-import Snow from "@/app/components/Snow";
-import { useCart } from "@/app/contexts/CartContext";
+import Snow from "../components/Snow"; // 👈 Caminho corrigido
+import { useCart } from "../contexts/CartContext"; // 👈 Caminho corrigido
 
 type Product = {
   id: number;
@@ -30,15 +30,6 @@ type Subscription = {
   image: string | null;
   available: boolean;
 };
-
-function getCategoryName(categoryId: number) {
-  switch (categoryId) {
-    case 1: return "Buquês";
-    case 3: return "Presentes";
-    case 4: return "Acessórios";
-    default: return "FLOWER";
-  }
-}
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -114,7 +105,7 @@ export default function Home() {
         </div>
       </section>
 
-            {/* ==================== DESTAQUE BLACK FRIDAY (CARROSSEL DA HOME) ==================== */}
+      {/* ==================== DESTAQUE BLACK FRIDAY ==================== */}
       <section className="categories section" id="black-friday">
         <div className="section-heading">
           <div>
@@ -129,7 +120,6 @@ export default function Home() {
 
         <div className="product-grid">
           {(() => {
-            // 👇 BUSCA OS PRODUTOS MARCADOS COMO "DESTAQUE NA HOME" NO ADMIN
             const selectedProducts = products.filter((p) => {
               return p.available && p.featured === true;
             });
