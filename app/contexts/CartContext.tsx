@@ -8,7 +8,6 @@ type Product = {
   name: string;
   description: string;
   price: number;
-  old_price?: number | null; // 👈 Alterado
   category_id: number;
   image: string | null;
   available: boolean;
@@ -30,7 +29,6 @@ type CartContextType = {
   increaseQuantity: (id: number) => void;
   decreaseQuantity: (id: number) => void;
   clearCart: () => void;
-  // Novos estados para o Toast
   lastAddedItem: CartItem | null;
   clearLastAddedItem: () => void;
 };
@@ -43,7 +41,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [lastAddedItem, setLastAddedItem] = useState<CartItem | null>(null);
 
-  // Carrega do localStorage
+  // 1. Carrega do localStorage
   useEffect(() => {
     const saved = localStorage.getItem("flower-cart");
     if (saved) {
@@ -56,14 +54,47 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setIsLoaded(true);
   }, []);
 
-  // Salva no localStorage
+  // 2. Salva no localStorage
   useEffect(() => {
     if (!isLoaded) return;
     localStorage.setItem("flower-cart", JSON.stringify(cartItems));
     window.dispatchEvent(new Event("storage"));
   }, [cartItems, isLoaded]);
 
-  // Atualiza preços/disponibilidade ao abrir o carrinho
+  // 3. Atualiza os preços REAIS assim que o site abrir (para limpar Black Friday)
+  useEffect(() => {
+    if (!isLoaded || cartItems.length === 0) return;
+
+    async function refreshCartPricesOnLoad() {
+      const ids = cartItems.map((item) => item.id);
+      const { data, error } = await supabase
+        .from("products")
+        .select("id, price, available, name, image")
+        .in("id", ids);
+
+      if (error || !data) return;
+
+      setCartItems((prev) =>
+        prev.map((item) => {
+          const fresh = data.find((p: any) => p.id === item.id);
+          if (!fresh) return item;
+          
+          // 👇 O preço agora é o REAL do banco, ignorando qualquer desconto antigo
+          return {
+            ...item,
+            price: fresh.price,
+            available: fresh.available,
+            name: fresh.name,
+            image: fresh.image,
+          };
+        })
+      );
+    }
+
+    refreshCartPricesOnLoad();
+  }, [isLoaded]); // Executa assim que o carrinho for carregado
+
+  // 4. Atualiza os preços ao abrir o carrinho (redundância de segurança)
   useEffect(() => {
     if (!isCartOpen || cartItems.length === 0) return;
 
@@ -71,7 +102,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const ids = cartItems.map((item) => item.id);
       const { data, error } = await supabase
         .from("products")
-        .select("id, price, old_price, available, name, image") // 👈 Alterado
+        .select("id, price, available, name, image")
         .in("id", ids);
 
       if (error || !data) return;
@@ -82,8 +113,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           if (!fresh) return item;
           return {
             ...item,
-            price: fresh.price,
-            old_price: fresh.old_price, // 👈 Alterado
+            price: fresh.price, // 👈 Puxa o preço normal
             available: fresh.available,
             name: fresh.name,
             image: fresh.image,
@@ -93,7 +123,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
 
     refreshCartPrices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCartOpen]);
 
   function addToCart(item: CartItem) {
@@ -107,10 +136,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return [...prev, item];
     });
     
-    // Ativa o Toast
     setLastAddedItem(item);
 
-    // Remove o toast automaticamente após 4 segundos
     setTimeout(() => {
       setLastAddedItem(null);
     }, 4000);
