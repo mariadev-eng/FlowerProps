@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import ProductCard from "../components/ProductCard"; // 👈 Caminho corrigido
-import { supabase } from "../../lib/supabase"; // 👈 Caminho corrigido
+import ProductCard from "../components/ProductCard"; 
+import { supabase } from "../../lib/supabase"; 
 import Link from "next/link";
-import Snow from "../components/Snow"; // 👈 Caminho corrigido
-import { useCart } from "../contexts/CartContext"; // 👈 Caminho corrigido
+import Snow from "../components/Snow"; 
+import { useCart } from "../contexts/CartContext"; 
 
 type Product = {
   id: number;
@@ -24,7 +24,6 @@ type Subscription = {
   name: string;
   description: string;
   price: number;
-  black_friday_price?: number | null;
   frequency: string;
   deliveries_per_month: number;
   image: string | null;
@@ -83,10 +82,6 @@ export default function Home() {
     <main>
       <Snow />
 
-      <div className="announcement-bar">
-        ✨ Black Friday: Descontos exclusivos em toda a loja. Aproveite!
-      </div>
-
       {/* ==================== HERO ==================== */}
       <section className="hero" id="inicio">
         <div className="hero-image" />
@@ -97,53 +92,60 @@ export default function Home() {
           </h1>
           <p>Encontre o buquê perfeito para transformar momentos especiais em memórias inesquecíveis.</p>
           <div className="hero-buttons">
-            <Link href="/black-friday" className="button button-primary">
-              Ver Ofertas Black Friday
-            </Link>
+            {/* 👇 BOTÃO DO HERO ALTERADO AQUI */}
+            <Link href="/categories/presentes" className="button button-primary">
+  Ver Presentes
+</Link>
             <a href="#assinaturas" className="button button-outline">Conhecer assinaturas</a>
           </div>
         </div>
       </section>
 
-      {/* ==================== DESTAQUE BLACK FRIDAY ==================== */}
-      <section className="categories section" id="black-friday">
+      {/* ==================== CATEGORIAS ==================== */}
+      <section className="categories section" id="categorias">
         <div className="section-heading">
           <div>
-            <span className="eyebrow" style={{ color: "#b88a44" }}>OFERTAS IMPERDÍVEIS</span>
-            <h2 style={{ fontFamily: "var(--serif)", color: "#1e3a29" }}>BLACK <em>FRIDAY</em></h2>
-            <p style={{ color: "#7a7a72", marginTop: "10px" }}>Aproveite descontos exclusivos em nossos produtos selecionados.</p>
+            <span className="eyebrow">ENCONTRE O QUE PROCURA</span>
+            <h2>Flores para cada momento</h2>
           </div>
-          <Link href="/black-friday" className="text-link">
+          <Link href="/produtos" className="text-link">
             Ver todos →
           </Link>
         </div>
 
-        <div className="product-grid">
-          {(() => {
-            const selectedProducts = products.filter((p) => {
-              return p.available && p.featured === true;
-            });
+        <div className="category-grid">
+          <Link href="/categories/buques" className="category-card">
+            <img src="https://stqpsaaxejtjhkbyapys.supabase.co/storage/v1/object/public/banners/buquehero.jpeg" alt="Buquês" />
+            <div className="category-overlay">
+              <span>Para surpreender</span>
+              <h3>Buquês</h3>
+            </div>
+          </Link>
 
-            if (selectedProducts.length > 0) {
-              return selectedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ));
-            }
-            return (
-              <p style={{ width: "100%", textAlign: "center", color: "#7a7a72", padding: "40px 0", gridColumn: "1 / -1" }}>
-                Marque produtos como "Destaque na Home" no painel administrativo para exibi-los aqui.
-              </p>
-            );
-          })()}
+          <Link href="/categories/presentes" className="category-card">
+            <img src="https://stqpsaaxejtjhkbyapys.supabase.co/storage/v1/object/public/banners/presentehero.jpeg" alt="Presentes" />
+            <div className="category-overlay">
+              <span>Flores + carinho</span>
+              <h3>Presentes</h3>
+            </div>
+          </Link>
+
+          <Link href="/categories/acessorios" className="category-card">
+            <img src="https://stqpsaaxejtjhkbyapys.supabase.co/storage/v1/object/public/banners/acessorioshero.jpeg" alt="Acessórios" />
+            <div className="category-overlay">
+              <span>Detalhes que encantam</span>
+              <h3>Acessórios</h3>
+            </div>
+          </Link>
         </div>
       </section>
 
       {/* ==================== ASSINATURAS NA HOME ==================== */}
       <section className="section" id="assinaturas" style={{ background: "#f2ece6", padding: "80px 20px", borderRadius: 12, margin: "40px auto", maxWidth: "1240px" }}>
         <div className="section-heading centered" style={{ marginBottom: 40 }}>
-          <span className="eyebrow" style={{ color: "#b88a44" }}>FLOWER EM CASA · BLACK FRIDAY</span>
+          <span className="eyebrow" style={{ color: "#b88a44" }}>FLOWER EM CASA</span>
           <h2 style={{ fontFamily: "var(--serif)", color: "#1e3a29" }}>Assine e receba flores <em style={{ color: "#b88a44" }}>sempre.</em></h2>
-          <p style={{ color: "#7a7a72", marginTop: 10 }}>Escolha a frequência e garanta condições especiais de Black Friday.</p>
+          <p style={{ color: "#7a7a72", marginTop: 10 }}>Escolha a frequência e receba flores frescas todos os meses.</p>
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "20px" }}>
@@ -153,9 +155,7 @@ export default function Home() {
             <p style={{ width: "100%", textAlign: "center", color: "#7a7a72" }}>Nenhum plano disponível no momento.</p>
           ) : (
             subscriptions.map((sub) => {
-              const hasPromo = sub.black_friday_price && sub.black_friday_price > 0;
-              const finalPrice = hasPromo ? sub.black_friday_price! : sub.price;
-
+              // 👇 LÓGICA DA BLACK FRIDAY REMOVIDA AQUI. AGORA USA APENAS O PREÇO NORMAL.
               return (
                 <div key={sub.id} className="subscription-card" style={{ border: "1px solid #e2e5dc", borderRadius: 8, overflow: "hidden", background: "#fff" }}>
                   <div className="subscription-card-image" style={{ height: "250px" }}>
@@ -167,18 +167,13 @@ export default function Home() {
                     <p style={{ color: "#7a7a72", fontSize: "13px", marginBottom: "20px" }}>{sub.description}</p>
 
                     <div style={{ marginTop: "auto", paddingTop: "20px", borderTop: "1px solid #e2e5dc" }}>
-                      {hasPromo && (
-                        <span style={{ textDecoration: "line-through", color: "#999", fontSize: 13, display: "block", marginBottom: 4 }}>
-                          De {formatPrice(sub.price)}
-                        </span>
-                      )}
-                      <strong style={{ color: hasPromo ? "#b88a44" : "#1e3a29", fontSize: "28px", fontFamily: "var(--serif)" }}>
-                        {formatPrice(finalPrice)}
+                      <strong style={{ color: "#1e3a29", fontSize: "28px", fontFamily: "var(--serif)" }}>
+                        {formatPrice(sub.price)}
                       </strong>
                       <span style={{ color: "#7a7a72", fontSize: "12px", marginLeft: 5 }}>/mês</span>
                     </div>
 
-                    <Link href="/assinaturas" style={{ display: "block", textAlign: "center", marginTop: "20px", padding: "12px", background: hasPromo ? "#b88a44" : "#1e3a29", color: "#fff", borderRadius: "4px", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+                    <Link href="/assinaturas" style={{ display: "block", textAlign: "center", marginTop: "20px", padding: "12px", background: "#1e3a29", color: "#fff", borderRadius: "4px", fontSize: "11px", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em" }}>
                       Assinar agora
                     </Link>
                   </div>

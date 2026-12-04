@@ -33,26 +33,6 @@ type Product = {
   complement_order?: number;
   max_flowers?: number | null;
   requires_packaging?: boolean | null;
-  flower_1_name: string | null;
-  flower_1_image: string | null;
-  flower_2_name: string | null;
-  flower_2_image: string | null;
-  flower_3_name: string | null;
-  flower_3_image: string | null;
-  flower_4_name: string | null;
-  flower_4_image: string | null;
-  flower_5_name: string | null;
-  flower_5_image: string | null;
-  flower_6_name: string | null;
-  flower_6_image: string | null;
-  flower_7_name: string | null;
-  flower_7_image: string | null;
-  flower_8_name: string | null;
-  flower_8_image: string | null;
-  flower_9_name: string | null;
-  flower_9_image: string | null;
-  flower_10_name: string | null;
-  flower_10_image: string | null;
 };
 
 type Flower = {
@@ -85,6 +65,7 @@ export default function ProdutoPage() {
 
   const [product, setProduct] = useState<Product | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   const [selectedFlowers, setSelectedFlowers] = useState<Flower[]>([]);
   const [selectedColor, setSelectedColor] = useState<ProductColor | null>(null);
@@ -112,8 +93,10 @@ export default function ProdutoPage() {
 
   useEffect(() => {
     async function loadProduct() {
-      if (!productId) {
-        router.push("/");
+      // 👇 BLINDAGEM: Se o ID não for um número válido, nem tenta buscar no banco
+      if (!productId || isNaN(productId)) {
+        setNotFound(true);
+        setIsLoading(false);
         return;
       }
 
@@ -125,7 +108,8 @@ export default function ProdutoPage() {
 
       if (error || !data) {
         console.error("Erro ao carregar produto:", error);
-        router.push("/");
+        setNotFound(true);
+        setIsLoading(false);
         return;
       }
 
@@ -205,7 +189,7 @@ export default function ProdutoPage() {
     }
 
     loadProduct();
-  }, [productId, router]);
+  }, [productId]);
 
   // ==========================================
   // HELPERS
@@ -268,10 +252,6 @@ export default function ProdutoPage() {
     return selectedFlowers.length >= product.max_flowers;
   }
 
-  // ==========================================
-  // FINALIZAÇÃO — PAPELARIA E FITA
-  // ==========================================
-
   function togglePaper(paper: PackagingOption) {
     setSelectedPapers((current) => {
       const exists = current.find((p) => p.id === paper.id);
@@ -293,10 +273,6 @@ export default function ProdutoPage() {
     setSelectedRibbon((current) => (current?.id === ribbon.id ? null : ribbon));
   }
 
-  // ==========================================
-  // COMPARTILHAR PRODUTO
-  // ==========================================
-
   async function handleShare() {
     if (!product) return;
 
@@ -306,7 +282,6 @@ export default function ProdutoPage() {
         : "https://www.flowerprops.com.br";
 
     const productUrl = `${baseUrl}/produto/${product.id}`;
-
     const shareText = `Olha esse ${product.name} da FLOWER — ${productUrl}`;
 
     if (typeof navigator !== "undefined" && navigator.share) {
@@ -327,10 +302,6 @@ export default function ProdutoPage() {
     window.open(whatsappUrl, "_blank");
   }
 
-  // ==========================================
-  // COMPLEMENTOS
-  // ==========================================
-
   function addComplementToCart(complement: Product) {
     const hasPromo = complement.black_friday_price && complement.black_friday_price > 0;
     const complementPrice = hasPromo ? complement.black_friday_price! : complement.price;
@@ -344,10 +315,6 @@ export default function ProdutoPage() {
 
     addToGlobalCart(cartItem);
   }
-
-  // ==========================================
-  // ADICIONAR AO CARRINHO GLOBAL
-  // ==========================================
 
   function handleAddToCart() {
     if (!product) return;
@@ -422,14 +389,33 @@ export default function ProdutoPage() {
   }
 
   // ==========================================
-  // LOADING
+  // LOADING & NOT FOUND
   // ==========================================
 
-  if (isLoading || !product) {
+  if (isLoading) {
     return (
       <main className="product-page">
         <div className="checkout-container">
           <p>Carregando produto...</p>
+        </div>
+      </main>
+    );
+  }
+
+  // 👇 SE O PRODUTO NÃO EXISTIR OU O ID FOR INVÁLIDO
+  if (notFound || !product) {
+    return (
+      <main className="product-page">
+        <div className="checkout-container" style={{ textAlign: "center", padding: "100px 20px" }}>
+          <h1 style={{ fontFamily: "var(--serif)", fontSize: 32, color: "#1e3a29", marginBottom: 20 }}>
+            Produto não encontrado
+          </h1>
+          <p style={{ color: "#7a7a72", marginBottom: 30 }}>
+            O produto que você está procurando pode ter sido removido ou o link está incorreto.
+          </p>
+          <Link href="/" className="button button-primary">
+            Voltar para a Home
+          </Link>
         </div>
       </main>
     );
@@ -452,8 +438,6 @@ export default function ProdutoPage() {
 
   return (
     <main className="product-page">
-      {/* HEADER ANTIGO REMOVIDO */}
-
       <section className="product-detail section">
         <Link href="/" className="product-back">
           ← Voltar
@@ -476,7 +460,6 @@ export default function ProdutoPage() {
             </div>
           </div>
 
-          {/* 🖼️ IMAGEM + MENSAGEM */}
           <div className="product-detail-image-wrapper">
             <div className="product-detail-image">
               {currentImage ? (
@@ -524,7 +507,6 @@ export default function ProdutoPage() {
             )}
           </div>
 
-          {/* INFO */}
           <div className="product-detail-info">
             <span className="eyebrow">FLOWER PROPS</span>
 
@@ -590,7 +572,6 @@ export default function ProdutoPage() {
 
             <p className="product-detail-description">{product.description}</p>
 
-            {/* 👇 Preço Antigo e Selo Black Friday no Desktop */}
             <div className="product-detail-price" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {hasPromo && (
                 <span style={{ fontSize: 18, color: "#9ca3af", textDecoration: "line-through" }}>
@@ -632,7 +613,6 @@ export default function ProdutoPage() {
               )}
             </div>
 
-            {/* 🎨 VARIAÇÕES DE COR */}
             {hasColors && (
               <div className="product-colors">
                 <div className="product-colors-dots">
@@ -677,7 +657,6 @@ export default function ProdutoPage() {
               </p>
             )}
 
-            {/* 🌸 BOTÃO: ESCOLHA SUAS FLORES */}
             {product.requires_flower_selection && (
               <div style={{ marginTop: 24 }}>
                 <button
@@ -734,7 +713,6 @@ export default function ProdutoPage() {
               </div>
             )}
 
-            {/* 🎀 BOTÃO: ESCOLHA A FINALIZAÇÃO */}
             {product.requires_packaging && (
               <div style={{ marginTop: 16 }}>
                 <button
@@ -793,7 +771,6 @@ export default function ProdutoPage() {
           </div>
         </div>
 
-        {/* COMPLEMENTOS */}
         {complements.length > 0 && product.category_id !== 4 && (
           <div className="product-complements">
             <div className="product-complements-heading">
@@ -949,7 +926,6 @@ export default function ProdutoPage() {
           />
 
           <div style={{ padding: 20, flex: 1, overflowY: "auto" }}>
-            {/* PAPELARIA */}
             <div style={{ marginBottom: 32 }}>
               <h3
                 style={{
@@ -1009,7 +985,6 @@ export default function ProdutoPage() {
               )}
             </div>
 
-            {/* FITA */}
             <div>
               <h3
                 style={{

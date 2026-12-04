@@ -10,7 +10,7 @@ export default function SiteLayout({
   children: React.ReactNode;
 }) {
   // 👇 MUDE PARA 'false' QUANDO TERMINAR AS EDIÇÕES
-  const isMaintenance = true; 
+  const isMaintenance = false; 
 
   if (isMaintenance) {
     return <Manutencao />;

@@ -10,7 +10,6 @@ type Subscription = {
   name: string;
   description: string;
   price: number;
-  black_friday_price?: number | null;
   frequency: string;
   deliveries_per_month: number;
   image: string | null;
@@ -72,14 +71,11 @@ function AssinaturasContent() {
       return;
     }
 
-    const hasPromo = subscription.black_friday_price && subscription.black_friday_price > 0;
-    const finalPrice = hasPromo ? subscription.black_friday_price! : subscription.price;
-
     const subscriptionCheckout = {
       id: subscription.id,
       name: subscription.name,
       description: subscription.description,
-      price: finalPrice, 
+      price: subscription.price, // 👈 Agora usa apenas o preço normal
       frequency: subscription.frequency,
       deliveries_per_month: subscription.deliveries_per_month,
       image: subscription.image || fallbackImage,
@@ -105,8 +101,6 @@ function AssinaturasContent() {
 
   return (
     <main className="subscriptions-page">
-      {/* HEADER ANTIGO REMOVIDO */}
-      
       <section 
         className="subscriptions-intro section" 
         style={{ 
@@ -116,7 +110,7 @@ function AssinaturasContent() {
         }}
       >
         <span className="eyebrow" style={{ color: "#b88a44" }}>
-          {renovacaoId ? "RENOVAÇÃO DE ASSINATURA" : "ESPÍRITO DE NATAL · BLACK FRIDAY"}
+          {renovacaoId ? "RENOVAÇÃO DE ASSINATURA" : "FLOWER EM CASA"}
         </span>
 
         <h1 style={{ fontFamily: "var(--serif)", color: "#1e3a29" }}>
@@ -128,7 +122,7 @@ function AssinaturasContent() {
         <p style={{ color: "#7a7a72", maxWidth: 600, margin: "20px auto", fontSize: "15px", lineHeight: 1.8 }}>
           {renovacaoId 
             ? "Que bom ter você de volta! Escolha seu plano para renovar sua assinatura e continuar recebendo flores frescas."
-            : "Receba flores frescas, selecionadas especialmente para cada entrega. Aproveite as condições exclusivas de Black Friday e ilumine seu fim de ano."
+            : "Receba flores frescas, selecionadas especialmente para cada entrega. Ilumine seu dia a dia com a nossa curadoria exclusiva."
           }
         </p>
 
@@ -155,9 +149,6 @@ function AssinaturasContent() {
         ) : (
           <div className="subscriptions-cards">
             {subscriptions.map((sub) => {
-              const hasPromo = sub.black_friday_price && sub.black_friday_price > 0;
-              const finalPrice = hasPromo ? sub.black_friday_price! : sub.price;
-
               return (
                 <div key={sub.id} className="subscription-card">
                   <div className="subscription-card-image">
@@ -177,13 +168,8 @@ function AssinaturasContent() {
                     <p>{sub.description}</p>
 
                     <div className="subscription-card-price">
-                      {hasPromo && (
-                        <span style={{ textDecoration: "line-through", color: "#999", fontSize: 14, display: "block", marginBottom: 4 }}>
-                          De {formatPrice(sub.price)}
-                        </span>
-                      )}
-                      <strong style={hasPromo ? { color: "#b88a44" } : {}}>
-                        {formatPrice(finalPrice)}
+                      <strong>
+                        {formatPrice(sub.price)}
                       </strong>
                       <span>por mês</span>
                     </div>
@@ -226,7 +212,7 @@ function AssinaturasContent() {
                         minHeight: 48,
                         marginTop: 24,
                         padding: "0 24px",
-                        background: hasPromo ? "#b88a44" : "#2f2a26",
+                        background: "#2f2a26",
                         color: "#ffffff",
                         border: 0,
                         borderRadius: 4,

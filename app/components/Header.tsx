@@ -35,7 +35,6 @@ export default function Header() {
         <nav className="desktop-nav">
           <Link href="/">Início</Link>
           
-<Link href="/produtos">PRODUTOS</Link>
 {/* Ou, se você for criar a rota da coleção: */}
 <Link href="/colecao-natal">COLEÇÃO DE NATAL</Link>          
           {/* Aba alterada para Arranjo de Natal */}
