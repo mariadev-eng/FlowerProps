@@ -264,6 +264,7 @@ function FilaPedidos() {
   const [isLoading, setIsLoading] = useState(true);
   const [deliveryFilter, setDeliveryFilter] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<string>("today");
+  const [filterDate, setFilterDate] = useState("");
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
   async function loadOrders() {
@@ -291,6 +292,8 @@ function FilaPedidos() {
       .order("created_at", { ascending: true });
 
     if (dateCondition) query = query.gte("created_at", dateCondition);
+        if (filterDate) query = query.eq("scheduled_date", filterDate);
+
     const { data: normalOrders } = await query;
 
     // 2. Pedidos de Natal
@@ -301,6 +304,8 @@ function FilaPedidos() {
       .order("created_at", { ascending: true });
 
     if (dateCondition) natalQuery = natalQuery.gte("created_at", dateCondition);
+        if (filterDate) natalQuery = natalQuery.eq("data_evento", filterDate);
+
     const { data: natalData } = await natalQuery;
 
     // 3. Unifica os dois
@@ -338,7 +343,7 @@ function FilaPedidos() {
 
   useEffect(() => {
     loadOrders();
-  }, [dateFilter]);
+ }, [dateFilter, filterDate]);
 
   const filtered = orders.filter((o) => {
     if (deliveryFilter !== "all" && o.delivery_method !== deliveryFilter) {
@@ -495,6 +500,24 @@ Qualquer dúvida, estamos à disposição!`;
         </p>
 
         <div style={{ display: "flex", gap: 8 }}>
+               <div style={{ display: "flex", alignItems: "center", gap: 6, background: "#fff", padding: "4px 8px", borderRadius: 6, border: "1px solid #d1d5db" }}>
+            <span style={{ fontSize: 12, color: "#7a7a72" }}>Dia da entrega:</span>
+            <input
+              type="date"
+              value={filterDate}
+              onChange={(e) => setFilterDate(e.target.value)}
+              style={{ border: 0, outline: "none", fontSize: 13, color: "#2f2a26" }}
+            />
+            {filterDate && (
+              <button
+                onClick={() => setFilterDate("")}
+                style={{ background: "transparent", border: 0, cursor: "pointer", color: "#991b1b", fontWeight: "bold" }}
+                title="Limpar data"
+              >
+                ×
+              </button>
+            )}
+          </div>
           <select
             value={dateFilter}
             onChange={(e) => setDateFilter(e.target.value)}
