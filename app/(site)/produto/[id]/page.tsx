@@ -70,6 +70,7 @@ export default function ProdutoPage() {
   const [selectedFlowers, setSelectedFlowers] = useState<Flower[]>([]);
   const [selectedColor, setSelectedColor] = useState<ProductColor | null>(null);
   const [currentImage, setCurrentImage] = useState<string>("");
+  const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState("");
   const [customMessage, setCustomMessage] = useState("");
   const MESSAGE_MAX = 100;
@@ -93,7 +94,6 @@ export default function ProdutoPage() {
 
   useEffect(() => {
     async function loadProduct() {
-      // 👇 BLINDAGEM: Se o ID não for um número válido, nem tenta buscar no banco
       if (!productId || isNaN(productId)) {
         setNotFound(true);
         setIsLoading(false);
@@ -352,7 +352,7 @@ export default function ProdutoPage() {
 
     const cartItem: CartItem = {
       ...product,
-      quantity: 1,
+      quantity: quantity,
       price: finalPrice,
       black_friday_price: product.black_friday_price,
       selected_flowers: selectedFlowers.length > 0 ? selectedFlowers : undefined,
@@ -402,7 +402,6 @@ export default function ProdutoPage() {
     );
   }
 
-  // 👇 SE O PRODUTO NÃO EXISTIR OU O ID FOR INVÁLIDO
   if (notFound || !product) {
     return (
       <main className="product-page">
@@ -444,22 +443,7 @@ export default function ProdutoPage() {
         </Link>
 
         <div className="product-detail-grid">
-          <div className="product-detail-top">
-            <span className="eyebrow">FLOWER PROPS</span>
-            <h1>{product.name}</h1>
-            
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-              {hasPromo && (
-                <span style={{ fontSize: 14, color: "#9ca3af", textDecoration: "line-through" }}>
-                  {formatPrice(displayOriginalPrice)}
-                </span>
-              )}
-              <div className="product-detail-price" style={{ color: hasPromo ? "#b88a44" : "inherit" }}>
-                {formatPrice(finalPrice)}
-              </div>
-            </div>
-          </div>
-
+          {/* IMAGEM */}
           <div className="product-detail-image-wrapper">
             <div className="product-detail-image">
               {currentImage ? (
@@ -507,6 +491,7 @@ export default function ProdutoPage() {
             )}
           </div>
 
+          {/* INFO */}
           <div className="product-detail-info">
             <span className="eyebrow">FLOWER PROPS</span>
 
@@ -519,6 +504,7 @@ export default function ProdutoPage() {
                 marginBottom: 8,
               }}
             >
+              {/* NOME */}
               <h1 style={{ margin: 0 }}>{product.name}</h1>
 
               <button
@@ -570,16 +556,15 @@ export default function ProdutoPage() {
               </button>
             </div>
 
-            <p className="product-detail-description">{product.description}</p>
-
-            <div className="product-detail-price" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {/* PREÇO AQUI (Logo abaixo do nome) */}
+            <div className="product-detail-price" style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 24 }}>
               {hasPromo && (
-                <span style={{ fontSize: 18, color: "#9ca3af", textDecoration: "line-through" }}>
+                <span style={{ fontSize: 16, color: "#9ca3af", textDecoration: "line-through" }}>
                   {formatPrice(displayOriginalPrice)}
                 </span>
               )}
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <span style={{ color: hasPromo ? "#b88a44" : "inherit", fontWeight: hasPromo ? "bold" : "normal" }}>
+                <span style={{ color: hasPromo ? "#b88a44" : "inherit", fontWeight: "bold", fontSize: 24 }}>
                   {formatPrice(finalPrice)}
                 </span>
                 {hasPromo && (
@@ -613,8 +598,66 @@ export default function ProdutoPage() {
               )}
             </div>
 
+            {/* DESCRIÇÃO AQUI (Logo abaixo do preço) */}
+            <p 
+              className="product-detail-description"
+              style={{ 
+                fontSize: "14px", 
+                lineHeight: "1.8", 
+                color: "#7a7a72", 
+                maxWidth: "480px", 
+                marginBottom: "24px" 
+              }}
+            >
+              {product.description}
+            </p>
+
+            {/* BOTÕES DE QUANTIDADE E COMPRAR AQUI (Logo abaixo da descrição) */}
+            <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 24 }}>
+              <div style={{ 
+                display: "flex", 
+                alignItems: "center", 
+                border: "1px solid #d1d5db", 
+                borderRadius: 2, 
+                height: 58,
+                background: "#fff",
+                flexShrink: 0
+              }}>
+                <button 
+                  type="button" 
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  style={{ width: 46, height: "100%", background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "#3f493b" }}
+                >
+                  −
+                </button>
+                <span style={{ width: 30, textAlign: "center", fontSize: 14, fontWeight: 600, color: "#3f493b" }}>
+                  {quantity}
+                </span>
+                <button 
+                  type="button" 
+                  onClick={() => setQuantity(quantity + 1)}
+                  style={{ width: 46, height: "100%", background: "transparent", border: 0, fontSize: 20, cursor: "pointer", color: "#3f493b" }}
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="product-detail-button"
+                onClick={handleAddToCart}
+                disabled={product.requires_flower_selection && !hasFlowers}
+                style={{ flex: 1, minHeight: 58 }}
+              >
+                Adicionar ao carrinho
+                {flowersExtra > 0 && ` (${formatPrice(finalPrice * quantity)})`}
+                <span>→</span>
+              </button>
+            </div>
+
+            {/* VARIAÇÕES DE COR */}
             {hasColors && (
-              <div className="product-colors">
+              <div className="product-colors" style={{ marginBottom: 24 }}>
                 <div className="product-colors-dots">
                   {activeColors.map((color) => (
                     <button
@@ -658,7 +701,7 @@ export default function ProdutoPage() {
             )}
 
             {product.requires_flower_selection && (
-              <div style={{ marginTop: 24 }}>
+              <div style={{ marginTop: 16 }}>
                 <button
                   type="button"
                   onClick={() => setIsFlowersDrawerOpen(true)}
@@ -767,10 +810,11 @@ export default function ProdutoPage() {
               </div>
             )}
 
-            {error && <div className="account-message error">{error}</div>}
+            {error && <div className="account-message error" style={{ marginTop: 16 }}>{error}</div>}
           </div>
         </div>
 
+        {/* COMPLEMENTOS */}
         {complements.length > 0 && product.category_id !== 4 && (
           <div className="product-complements">
             <div className="product-complements-heading">
@@ -816,19 +860,6 @@ export default function ProdutoPage() {
             </div>
           </div>
         )}
-
-        <div className="product-detail-sticky-bar">
-          <button
-            type="button"
-            className="product-detail-button"
-            onClick={handleAddToCart}
-            disabled={product.requires_flower_selection && !hasFlowers}
-          >
-            Adicionar ao carrinho
-            {flowersExtra > 0 && ` (${formatPrice(finalPrice)})`}
-            <span>→</span>
-          </button>
-        </div>
       </section>
 
       {/* ========================================== */}
