@@ -271,11 +271,9 @@ function FilaPedidos() {
     setIsLoading(true);
 
     const now = new Date();
-    const currentYear = now.getFullYear();
     
-    // Define o primeiro e o último dia de Dezembro do ano atual
-    const startOfDecember = `${currentYear}-12-01`;
-    const endOfDecember = `${currentYear}-12-31`;
+    // Define a data de corte: 1º de Novembro do ano atual
+    const startOfNovember = `${now.getFullYear()}-11-01T00:00:00Z`;
 
     let dateCondition = "";
     if (dateFilter === "today") {
@@ -288,25 +286,23 @@ function FilaPedidos() {
       dateCondition = start.toISOString();
     }
 
-    // 1. Pedidos Normais (Filtrados por Dezembro)
+    // 1. Pedidos Normais (Criados a partir de 1º de Novembro e que NÃO foram entregues/cancelados)
     let query = supabase
       .from("orders")
       .select(`*, order_items:order_items(*)`)
-      .in("order_status", ["pending", "confirmed"])
-      .gte("scheduled_date", startOfDecember) // 👈 A partir de 1º de Dez
-      .lte("scheduled_date", endOfDecember)   // 👈 Até 31 de Dez
+      .in("order_status", ["pending", "confirmed"]) // 👈 Pega pendentes e confirmados
+      .gte("created_at", startOfNovember)           // 👈 Feitos a partir de Novembro
       .order("created_at", { ascending: true });
 
-    // O filtro de data (Hoje / Últimos 7 dias) continua funcionando em cima da data de criação
+    // Mantém o filtro de "Hoje" ou "Últimos 7 dias" se o usuário clicar no topo
     if (dateCondition) query = query.gte("created_at", dateCondition);
     const { data: normalOrders } = await query;
 
-    // 2. Pedidos de Natal (Filtrados por Dezembro na tabela christmas_quotes)
+    // 2. Pedidos de Natal (Criados a partir de 1º de Novembro)
     let natalQuery = supabase
       .from("christmas_quotes")
       .select("*")
-      .gte("data_evento", startOfDecember) // 👈 A coluna de data lá se chama 'data_evento'
-      .lte("data_evento", endOfDecember)
+      .gte("created_at", startOfNovember) // 👈 Feitos a partir de Novembro
       .order("created_at", { ascending: true });
 
     if (dateCondition) natalQuery = natalQuery.gte("created_at", dateCondition);
@@ -344,7 +340,7 @@ function FilaPedidos() {
     setOrders(allOrders);
     setIsLoading(false);
   }
-
+  
   useEffect(() => {
     loadOrders();
  }, [dateFilter, filterDate]);
