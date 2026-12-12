@@ -283,11 +283,11 @@ function FilaPedidos() {
       dateCondition = start.toISOString();
     }
 
-    // 1. Pedidos Normais
-       let query = supabase
+        // 1. Pedidos Normais (Pendentes ou Confirmados)
+    let query = supabase
       .from("orders")
       .select(`*, order_items:order_items(*)`)
-      .neq("order_status", "cancelled") // 👈 Traz tudo, menos cancelados
+      .in("order_status", ["pending", "confirmed"]) // 👈 Filtra só o que está na fila
       .order("created_at", { ascending: true });
 
     if (dateCondition) query = query.gte("created_at", dateCondition);
