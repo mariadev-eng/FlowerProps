@@ -270,9 +270,14 @@ function FilaPedidos() {
   async function loadOrders() {
     setIsLoading(true);
 
-    let dateCondition = "";
     const now = new Date();
+    const currentYear = now.getFullYear();
+    
+    // Define o primeiro e o último dia de Dezembro do ano atual
+    const startOfDecember = `${currentYear}-12-01`;
+    const endOfDecember = `${currentYear}-12-31`;
 
+    let dateCondition = "";
     if (dateFilter === "today") {
       const start = new Date(now);
       start.setHours(0, 0, 0, 0);
@@ -283,28 +288,28 @@ function FilaPedidos() {
       dateCondition = start.toISOString();
     }
 
-        // 1. Pedidos Normais (Pendentes ou Confirmados)
+    // 1. Pedidos Normais (Filtrados por Dezembro)
     let query = supabase
       .from("orders")
       .select(`*, order_items:order_items(*)`)
-      .in("order_status", ["pending", "confirmed"]) // 👈 Filtra só o que está na fila
+      .in("order_status", ["pending", "confirmed"])
+      .gte("scheduled_date", startOfDecember) // 👈 A partir de 1º de Dez
+      .lte("scheduled_date", endOfDecember)   // 👈 Até 31 de Dez
       .order("created_at", { ascending: true });
 
+    // O filtro de data (Hoje / Últimos 7 dias) continua funcionando em cima da data de criação
     if (dateCondition) query = query.gte("created_at", dateCondition);
-        if (filterDate) query = query.eq("scheduled_date", filterDate);
-
     const { data: normalOrders } = await query;
 
-    // 2. Pedidos de Natal
+    // 2. Pedidos de Natal (Filtrados por Dezembro na tabela christmas_quotes)
     let natalQuery = supabase
       .from("christmas_quotes")
       .select("*")
-      .eq("payment_status", "paid")
+      .gte("data_evento", startOfDecember) // 👈 A coluna de data lá se chama 'data_evento'
+      .lte("data_evento", endOfDecember)
       .order("created_at", { ascending: true });
 
     if (dateCondition) natalQuery = natalQuery.gte("created_at", dateCondition);
-        if (filterDate) natalQuery = natalQuery.eq("data_evento", filterDate);
-
     const { data: natalData } = await natalQuery;
 
     // 3. Unifica os dois
@@ -313,9 +318,9 @@ function FilaPedidos() {
       customer_name: n.nome,
       customer_phone: "Via Site",
       customer_email: "",
-      delivery_method: "delivery", 
+      delivery_method: "delivery",
       delivery_day: null,
-      scheduled_date: n.data_evento, 
+      scheduled_date: n.data_evento,
       scheduled_time: null,
       cep: null, street: null, number: null, complement: null, neighborhood: null, city: null,
       observation: n.detalhes,
@@ -323,7 +328,7 @@ function FilaPedidos() {
       delivery_fee: 0,
       total: n.valor || 0,
       payment_method: n.payment_method || "pix",
-      payment_status: "paid",
+      payment_status: n.payment_status || "pending",
       order_status: "confirmed",
       created_at: n.created_at,
       isNatal: true,
