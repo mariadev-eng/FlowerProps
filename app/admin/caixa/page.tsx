@@ -284,11 +284,10 @@ function FilaPedidos() {
     }
 
     // 1. Pedidos Normais
-    let query = supabase
+       let query = supabase
       .from("orders")
       .select(`*, order_items:order_items(*)`)
-      .eq("payment_status", "paid")
-      .eq("order_status", "confirmed")
+      .neq("order_status", "cancelled") // 👈 Traz tudo, menos cancelados
       .order("created_at", { ascending: true });
 
     if (dateCondition) query = query.gte("created_at", dateCondition);

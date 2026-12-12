@@ -36,6 +36,7 @@ type Order = {
   total: number;
   payment_method: string;
   created_at: string;
+  payment_status: string;
   order_items: OrderItem[];
 };
 
@@ -379,7 +380,7 @@ export default function ImprimirPedidoPage() {
               fontSize: isThermal ? 10 : 11,
             }}
           >
-            Pago via {order.payment_method}
+            {order.payment_status === "paid" ? `Pago via ${order.payment_method}` : `⚠️ AGUARDANDO PAGAMENTO (${order.payment_method})`}
           </div>
         </div>
 
