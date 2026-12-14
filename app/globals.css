@@ -6170,3 +6170,69 @@ body:has(.cart-drawer.active) {
 body.admin-route .site-header {
   display: none !important;
 }
+/* ==================== TEMA NATAL BORDÔ ==================== */
+
+:root {
+  --natal-bordo: #4A0E17;
+  --natal-bordo-escuro: #350910;
+  --natal-bordo-claro: #5a1c22;
+  --natal-dourado: #b88a44;
+}
+
+/* Fundo do Footer */
+.footer {
+  background: #4A0E17 !important;
+  color: #fff !important;
+}
+
+.footer-links a,
+.footer p {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.footer-links a:hover {
+  color: #b88a44 !important;
+}
+
+/* Botões principais (Hero, etc.) */
+.button-primary,
+.button-gold {
+  background: #4A0E17 !important;
+  border-color: #4A0E17 !important;
+  color: #fff !important;
+}
+
+.button-primary:hover,
+.button-gold:hover {
+  background: #350910 !important;
+}
+
+/* Botões da página de assinaturas */
+.subscription-card a,
+.subscription-card button {
+  background: #4A0E17 !important;
+  color: #fff !important;
+  border-color: #4A0E17 !important;
+}
+
+.subscription-card a:hover,
+.subscription-card button:hover {
+  background: #350910 !important;
+}
+
+/* Detalhes natalinos: linhas, bordas e textos de destaque */
+.eyebrow {
+  color: #b88a44;
+}
+
+/* Neve já existente no componente <Snow />;
+   se quiser reforçar o clima natalino no fundo */
+body {
+  background-color: #f9f6f0;
+}
+@media (max-width: 768px) {
+  .footer {
+    padding: 40px 16px !important;
+    text-align: center;
+  }
+}
