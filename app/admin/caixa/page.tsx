@@ -351,32 +351,50 @@ function FilaPedidos() {
     }
     return true;
   });
-
   async function cancelOrder(id: number, isNatal: boolean) {
     if (!confirm("Cancelar esse pedido? Essa ação não pode ser desfeita.")) return;
     setActionLoading(id);
 
-    if (isNatal) {
-      // 👇 CORREÇÃO: Deleta o pedido de Natal (christmas_quotes não tem order_status)
-      const { error } = await supabase
-        .from("christmas_quotes")
-        .delete()
-        .eq("id", id);
-      if (error) alert("Erro: " + error.message);
-    } else {
-      // Para pedidos normais, atualiza o status para cancelado
-      const { error } = await supabase
-        .from("orders")
-        .update({
-          order_status: "cancelled",
-          cancelled_at: new Date().toISOString(),
-        })
-        .eq("id", id);
-      if (error) alert("Erro: " + error.message);
-    }
+    try {
+      if (isNatal) {
+        // Para pedidos de Natal, deleta da tabela christmas_quotes
+        const { error } = await supabase
+          .from("christmas_quotes")
+          .delete()
+          .eq("id", id);
 
-    setActionLoading(null);
-    setOrders((current) => current.filter((o) => o.id !== id));
+        if (error) {
+          console.error("Erro ao deletar pedido de Natal:", error);
+          alert("Erro ao cancelar: " + error.message);
+          setActionLoading(null);
+          return;
+        }
+      } else {
+        // Para pedidos normais, atualiza order_status para cancelled
+        const { error } = await supabase
+          .from("orders")
+          .update({
+            order_status: "cancelled",
+            cancelled_at: new Date().toISOString(),
+          })
+          .eq("id", id);
+
+        if (error) {
+          console.error("Erro ao cancelar pedido normal:", error);
+          alert("Erro ao cancelar: " + error.message);
+          setActionLoading(null);
+          return;
+        }
+      }
+
+      // Se deu tudo certo, remove da tela
+      setOrders((current) => current.filter((o) => o.id !== id));
+    } catch (err: any) {
+      console.error("Erro inesperado ao cancelar:", err);
+      alert("Erro inesperado: " + (err?.message || "desconhecido"));
+    } finally {
+      setActionLoading(null);
+    }
   }
 
   async function markAsDelivered(id: number, isNatal: boolean) {
