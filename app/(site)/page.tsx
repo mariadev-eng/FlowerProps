@@ -132,8 +132,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ==================== CARDS DE ENCOMENDA DE ARRANJO ==================== */}
-      <section style={{ 
+      
+           {/* ==================== CARDS DE ENCOMENDA DE ARRANJO ==================== */}
+      <section className="encomenda-grid" style={{ 
         width: "100%", 
         display: "grid", 
         gridTemplateColumns: "1fr 1fr", 
@@ -312,6 +313,18 @@ export default function Home() {
         </div>
         <p>© 2026 FLOWER. Todos os direitos reservados.</p>
       </footer>
+            {/* ESTILOS RESPONSIVOS PARA MOBILE */}
+      <style jsx global>{`
+        @media (max-width: 768px) {
+          .encomenda-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .encomenda-grid > a {
+            min-height: 300px;
+            padding: 30px 20px !important;
+          }
+        }
+      `}</style>
     </main>
   );
 }
