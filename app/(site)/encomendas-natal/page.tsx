@@ -62,7 +62,7 @@ export default function EncomendasNatalPage() {
 
   return (
     <main style={{ background: "#f7f8f4", minHeight: "100vh", paddingBottom: "80px" }}>
-      <section style={{ background: "#1e3a29", padding: "100px 20px", textAlign: "center" }}>
+      <section style={{ background: "#4A0E17", padding: "100px 20px", textAlign: "center" }}>
         <span className="eyebrow" style={{ color: "#b88a44", letterSpacing: "0.2em" }}>ENCOMENDAS ESPECIAIS</span>
         <h1 style={{ fontFamily: "var(--serif)", color: "#fff", fontSize: "clamp(42px, 6vw, 72px)", margin: "10px 0" }}>
           Arranjos para o <em style={{ color: "#b88a44", fontStyle: "italic" }}>Final de Ano.</em>

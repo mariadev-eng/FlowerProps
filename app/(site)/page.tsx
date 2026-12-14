@@ -17,7 +17,7 @@ type Product = {
   image: string | null;
   available: boolean;
   featured?: boolean;
-  is_christmas?: boolean | null; // 👈 AQUI: Adicionado o campo para o TypeScript não reclamar
+  is_christmas?: boolean | null;
 };
 
 type Subscription = {
@@ -224,7 +224,7 @@ export default function Home() {
       <section className="section" id="assinaturas" style={{ background: "#f2ece6", padding: "80px 20px", borderRadius: 12, margin: "40px auto", maxWidth: "1240px" }}>
         <div className="section-heading centered" style={{ marginBottom: 40 }}>
           <span className="eyebrow" style={{ color: "#b88a44" }}>FLOWER EM CASA</span>
-          <h2 style={{ fontFamily: "var(--serif)", color: "#4A0E17" }}>Assine e receba flores <em style={{ color: "#b88a44" }}>sempre.</em></h2>
+          <h2 style={{ fontFamily: "var(--serif)", color: "#1e3a29" }}>Assine e receba flores <em style={{ color: "#b88a44" }}>sempre.</em></h2>
           <p style={{ color: "#7a7a72", marginTop: 10 }}>Escolha a frequência e receba flores frescas todos os meses.</p>
         </div>
 
@@ -261,16 +261,6 @@ export default function Home() {
             })
           )}
         </div>
-      </section>
-
-      {/* ==================== SEÇÃO NATAL ==================== */}
-      <section className="christmas-section" id="natal">
-        <span className="eyebrow">ESPÍRITO DE NATAL</span>
-        <h2>O Natal merece flores.<br />E o seu amor merece a Flower.</h2>
-        <p>Estamos preparando uma curadoria especial de presentes, velas e arranjos exclusivos para iluminar o seu fim de ano.</p>
-        <Link href="/encomendas-natal" className="button button-gold">
-          Encomendar arranjo de Natal
-        </Link>
       </section>
 
       {/* ==================== COMPLEMENTE SEU PRESENTE (CHOCOLATES) ==================== */}
@@ -310,7 +300,7 @@ export default function Home() {
       </section>
 
       {/* ==================== FOOTER ==================== */}
-      <footer className="footer" style={{ background: "#4A0E17" }}>
+      <footer className="footer">
         <div className="footer-brand">
           <img src="/images/logofooternew.png" alt="FLOWER Buquês & Acessórios" className="footer-logo" style={{ width: "200px" }} />
         </div>

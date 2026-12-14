@@ -16,6 +16,7 @@ type Product = {
   image: string | null;
   available: boolean;
   featured?: boolean;
+  is_christmas?: boolean | null; // 👈 Adicionado para tipagem
 };
 
 export default function ColecaoNatalPage() {
@@ -28,9 +29,9 @@ export default function ColecaoNatalPage() {
       const { data, error } = await supabase
         .from("products")
         .select("*")
-        .eq("available", true) // Só puxa os disponíveis
+        .eq("available", true)
         .eq("is_christmas", true)
-        .order("id", { ascending: false }); // Puxa os mais recentes primeiro
+        .order("id", { ascending: false });
 
       if (error) {
         console.error("Erro ao carregar produtos de natal:", error);
@@ -54,17 +55,19 @@ export default function ColecaoNatalPage() {
       
       <Snow />
 
-      {/* CABEÇALHO DA PÁGINA */}
+      {/* 👇 CABEÇALHO BANNER BORDÔ */}
       <section 
         style={{ 
+          background: "#4A0E17", // Cor Marsala/Bordô
           display: "flex", 
           flexDirection: "column", 
           alignItems: "center", 
           justifyContent: "center", 
-          padding: "100px 20px 60px", // Menos padding em baixo para os produtos ficarem perto
+          padding: "100px 20px 80px",
           textAlign: "center",
           position: "relative",
-          zIndex: 10
+          zIndex: 10,
+          width: "100%"
         }}
       >
         <span className="eyebrow" style={{ color: "#b88a44", letterSpacing: "0.2em", fontWeight: 600 }}>
@@ -73,8 +76,8 @@ export default function ColecaoNatalPage() {
         
         <h1 style={{ 
           fontFamily: "var(--serif)", 
-          color: "#1e3a29", 
-          fontSize: "clamp(42px, 6vw, 64px)", 
+          color: "#fff", // Texto branco para destacar no bordô
+          fontSize: "clamp(36px, 6vw, 64px)", 
           margin: "16px 0 24px",
           lineHeight: 1.1,
           fontWeight: 500
@@ -84,7 +87,7 @@ export default function ColecaoNatalPage() {
         </h1>
         
         <p style={{ 
-          color: "#7a7a72", 
+          color: "rgba(255,255,255,0.8)", 
           maxWidth: "560px", 
           margin: "0 auto 0", 
           fontSize: "15px", 
@@ -95,7 +98,7 @@ export default function ColecaoNatalPage() {
       </section>
 
       {/* VITRINE DE PRODUTOS */}
-      <section style={{ padding: "0 20px 80px", position: "relative", zIndex: 10 }}>
+      <section style={{ padding: "60px 20px", position: "relative", zIndex: 10 }}>
         <div className="product-grid" style={{ maxWidth: "1240px", margin: "0 auto" }}>
           {isLoading ? (
             <p style={{ textAlign: "center", width: "100%", color: "#7a7a72" }}>Carregando coleção...</p>
@@ -122,9 +125,9 @@ export default function ColecaoNatalPage() {
             alignItems: "center",
             justifyContent: "center",
             padding: "16px 32px",
-            background: "transparent",
-            border: "1px solid #b88a44",
-            color: "#b88a44",
+            background: "#4A0E17", // Botão bordô
+            border: "1px solid #4A0E17",
+            color: "#fff",
             fontSize: "11px",
             fontWeight: 600,
             letterSpacing: "0.1em",
@@ -136,6 +139,25 @@ export default function ColecaoNatalPage() {
           Encomendar Arranjo de Natal
         </Link>
       </section>
+
+      {/* ESTILOS RESPONSIVOS PARA MOBILE */}
+      <style jsx>{`
+        @media (max-width: 768px) {
+          .product-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 10px !important;
+          }
+          section {
+            padding-left: 15px !important;
+            padding-right: 15px !important;
+          }
+        }
+        @media (max-width: 480px) {
+          .product-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
 
     </main>
   );
