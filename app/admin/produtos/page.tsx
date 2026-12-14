@@ -33,6 +33,8 @@ type Product = {
   max_large_flowers: number | null;
   max_small_flowers: number | null;
   requires_small_flower_selection: boolean | null;
+  is_christmas?: boolean | null; 
+
 };
 
 type WeeklyFlower = {
@@ -525,7 +527,8 @@ function ProductEditor({
         max_large_flowers: form.max_large_flowers || 0,
         max_small_flowers: form.max_small_flowers || 0,
         requires_small_flower_selection:
-          form.requires_small_flower_selection || false,
+        form.requires_small_flower_selection || false,
+        is_christmas: form.is_christmas || false, 
       })
       .eq("id", form.id);
 
@@ -913,6 +916,11 @@ function ProductEditor({
             label="Disponível"
             value={!!form.available}
             onChange={(v) => updateField("available", v)}
+          />
+          <ToggleField
+            label="É produto de Natal? (Aparece na Coleção)"
+            value={!!form.is_christmas}
+            onChange={(v) => updateField("is_christmas", v)}
           />
 
           <ToggleField
