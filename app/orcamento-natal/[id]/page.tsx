@@ -56,10 +56,20 @@ export default function OrcamentoNatalPage() {
     });
   }
 
-  function formatDate(value: string) {
+  function formatDateWithWeekday(value: string) {
     if (!value) return "A combinar";
     const date = new Date(value + "T12:00:00");
-    return date.toLocaleDateString("pt-BR", {
+    const weekday = date.toLocaleDateString("pt-BR", { weekday: "long" });
+    const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+    const day = date.toLocaleDateString("pt-BR", { day: "2-digit" });
+    const month = date.toLocaleDateString("pt-BR", { month: "2-digit" });
+    const year = date.toLocaleDateString("pt-BR", { year: "numeric" });
+    return `${capitalizedWeekday}, ${day}/${month}/${year}`;
+  }
+
+  function formatEmittedDate(value: string) {
+    if (!value) return "";
+    return new Date(value).toLocaleDateString("pt-BR", {
       day: "2-digit",
       month: "long",
       year: "numeric",
@@ -93,30 +103,32 @@ export default function OrcamentoNatalPage() {
   return (
     <main style={pageWrapStyle}>
       <div style={cardStyle}>
-        <div style={headerStyle}>
-          <div style={brandStyle}>FLOWER</div>
-          <div style={brandSubStyle}>BUQUÊS &amp; ACESSÓRIOS</div>
-          <div style={dividerStyle} />
-          <div style={orcamentoLabelStyle}>ORÇAMENTO</div>
-          <div style={orcamentoNumberStyle}>Nº {pedido.id}</div>
+        {/* BANNER BORDÔ NATALINO */}
+        <div style={christmasBannerStyle}>
+          <span style={christmasEyebrowStyle}>ESPÍRITO DE NATAL</span>
+          <div style={christmasTitleStyle}>Arranjo de Natal</div>
+          <div style={christmasSubtitleStyle}>Orçamento Nº {pedido.id}</div>
         </div>
 
+        {/* CLIENTE */}
         <div style={sectionStyle}>
           <div style={sectionTitleStyle}>Cliente</div>
           <div style={clientNameStyle}>{pedido.nome}</div>
-          <div style={clientPhoneStyle}>Encomenda de Arranjo de Natal</div>
+          <div style={clientSubStyle}>Encomenda de Arranjo de Natal</div>
         </div>
 
         <div style={dashedDividerStyle} />
 
+        {/* RETIRADA */}
         <div style={sectionStyle}>
           <div style={sectionTitleStyle}>Retirada</div>
           <div style={addressLineStyle}>🏪 Retirada no ateliê FLOWER</div>
-          <div style={addressLineStyle}>{formatDate(pedido.data_evento)}</div>
+          <div style={addressLineStyle}>{formatDateWithWeekday(pedido.data_evento)}</div>
         </div>
 
         <div style={dashedDividerStyle} />
 
+        {/* ITENS + OBSERVAÇÃO LOGO ABAIXO */}
         <div style={sectionStyle}>
           <div style={sectionTitleStyle}>Itens</div>
 
@@ -127,34 +139,28 @@ export default function OrcamentoNatalPage() {
             </div>
             <div style={itemPriceStyle}>{formatPrice(pedido.valor)}</div>
           </div>
+
+          {pedido.detalhes && (
+            <div style={observationInlineStyle}>
+              <span style={observationLabelStyle}>Detalhes:</span>{" "}
+              {pedido.detalhes}
+            </div>
+          )}
         </div>
 
         <div style={dashedDividerStyle} />
 
+        {/* TOTAL */}
         <div style={sectionStyle}>
           <div style={totalRowStyle}>
             <span style={totalLabelStyle}>Total</span>
             <span style={totalValueStyle}>{formatPrice(pedido.valor)}</span>
           </div>
 
-          <div style={paymentMethodStyle}>
-            Pagamento via{" "}
-            {pedido.payment_method === "card_credito"
-              ? "cartão de crédito"
-              : pedido.payment_method}
-          </div>
+          <div style={paymentMethodStyle}>Pagamento via cartão de crédito</div>
         </div>
 
-        {pedido.detalhes && (
-          <>
-            <div style={dashedDividerStyle} />
-            <div style={sectionStyle}>
-              <div style={sectionTitleStyle}>Observação</div>
-              <div style={observationStyle}>{pedido.detalhes}</div>
-            </div>
-          </>
-        )}
-
+        {/* FOOTER */}
         <div style={footerStyle}>
           <div style={footerBrandStyle}>FLOWER PROPS</div>
           <div style={footerTextStyle}>
@@ -164,12 +170,7 @@ export default function OrcamentoNatalPage() {
             www.flowerprops.com.br · @_flowerprops_
           </div>
           <div style={footerDateStyle}>
-            Emitido em{" "}
-            {new Date(pedido.created_at).toLocaleDateString("pt-BR", {
-              day: "2-digit",
-              month: "long",
-              year: "numeric",
-            })}
+            Emitido em {formatEmittedDate(pedido.created_at)}
           </div>
         </div>
       </div>
@@ -178,7 +179,7 @@ export default function OrcamentoNatalPage() {
 }
 
 // ==========================================
-// ESTILOS (mesmo padrão do orçamento normal)
+// ESTILOS
 // ==========================================
 
 const pageWrapStyle: React.CSSProperties = {
@@ -215,48 +216,34 @@ const cardStyle: React.CSSProperties = {
   overflow: "hidden",
 };
 
-const headerStyle: React.CSSProperties = {
+const christmasBannerStyle: React.CSSProperties = {
   padding: "40px 48px 32px",
   textAlign: "center",
-  background: "#faf6f1",
+  background: "#4A0E17",
 };
 
-const brandStyle: React.CSSProperties = {
-  fontFamily: "Georgia, 'Times New Roman', serif",
-  fontSize: 32,
-  fontWeight: 700,
-  letterSpacing: "0.15em",
-  color: "#3f493b",
-};
-
-const brandSubStyle: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: "0.35em",
-  color: "#7a7a72",
-  marginTop: 8,
-};
-
-const dividerStyle: React.CSSProperties = {
-  width: 60,
-  height: 1,
-  background: "#d1d5db",
-  margin: "20px auto",
-};
-
-const orcamentoLabelStyle: React.CSSProperties = {
+const christmasEyebrowStyle: React.CSSProperties = {
   fontSize: 11,
   letterSpacing: "0.3em",
-  color: "#166534",
+  color: "#e8c49c",
   fontWeight: 700,
   textTransform: "uppercase",
 };
 
-const orcamentoNumberStyle: React.CSSProperties = {
+const christmasTitleStyle: React.CSSProperties = {
+  fontFamily: "Georgia, 'Times New Roman', serif",
+  fontSize: 32,
+  fontWeight: 700,
+  letterSpacing: "0.02em",
+  color: "#fff",
+  marginTop: 10,
+};
+
+const christmasSubtitleStyle: React.CSSProperties = {
   fontFamily: "Georgia, serif",
-  fontSize: 22,
-  fontWeight: 500,
-  color: "#3f493b",
-  marginTop: 6,
+  fontSize: 16,
+  color: "#d4c4b7",
+  marginTop: 8,
 };
 
 const sectionStyle: React.CSSProperties = {
@@ -279,7 +266,7 @@ const clientNameStyle: React.CSSProperties = {
   marginBottom: 4,
 };
 
-const clientPhoneStyle: React.CSSProperties = {
+const clientSubStyle: React.CSSProperties = {
   fontSize: 13,
   color: "#7a7a72",
 };
@@ -327,6 +314,20 @@ const itemPriceStyle: React.CSSProperties = {
   whiteSpace: "nowrap",
 };
 
+const observationInlineStyle: React.CSSProperties = {
+  fontSize: 13,
+  color: "#7a7a72",
+  lineHeight: 1.6,
+  marginTop: 6,
+  paddingLeft: 32,
+  whiteSpace: "pre-wrap",
+};
+
+const observationLabelStyle: React.CSSProperties = {
+  color: "#2f2a26",
+  fontWeight: 600,
+};
+
 const totalRowStyle: React.CSSProperties = {
   display: "flex",
   justifyContent: "space-between",
@@ -356,13 +357,6 @@ const paymentMethodStyle: React.CSSProperties = {
   color: "#7a7a72",
   textAlign: "right",
   marginTop: 8,
-};
-
-const observationStyle: React.CSSProperties = {
-  fontSize: 13,
-  color: "#2f2a26",
-  lineHeight: 1.6,
-  whiteSpace: "pre-line",
 };
 
 const footerStyle: React.CSSProperties = {
