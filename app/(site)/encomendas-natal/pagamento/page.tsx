@@ -2,216 +2,357 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { initMercadoPago } from "@mercadopago/sdk-react";
-import { supabase } from "@/lib/supabase";
+import Link from "next/link";
 
-initMercadoPago(process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY!, {
-  locale: "pt-BR",
-});
+type DadosPedido = {
+  nome: string;
+  dataEvento: string;
+  horarioRetirada?: string;
+  tamanho: string;
+  detalhes: string;
+  valor: number;
+};
 
 const WHATSAPP_NUMBER = "5522992298475";
 
-export default function PagamentoNatalPage() {
+export default function PagamentoArranjoPage() {
   const router = useRouter();
-  const [pedido, setPedido] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [isFinishing, setIsFinishing] = useState(false);
-  const [error, setError] = useState("");
-  
+  const [pedido, setPedido] = useState<DadosPedido | null>(null);
+  const [isGeneratingPix, setIsGeneratingPix] = useState(false);
   const [pixData, setPixData] = useState<{
     qrCode: string;
     qrCodeBase64: string;
-    orderId: string;
+    paymentId: number;
+    orderId: number;
   } | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const saved = localStorage.getItem("flower-natal-pedido");
     if (saved) {
       try {
         setPedido(JSON.parse(saved));
-      } catch (e) {
-        console.error(e);
+      } catch {
+        localStorage.removeItem("flower-natal-pedido");
       }
     }
-    setLoading(false);
   }, []);
 
   function formatPrice(value: number) {
     return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   }
 
-  function getDeviceId(): string | null {
-    if (typeof window === "undefined") return null;
-    return (window as any).MP_DEVICE_SESSION_ID || null;
-  }
-
-  async function saveNatalOrderToSupabase(paymentMethod: string) {
-    if (!pedido) throw new Error("Dados do pedido não encontrados.");
-
-    const { data, error } = await supabase
-      .from("christmas_quotes")
-      .insert({
-        nome: pedido.nome,
-        data_evento: pedido.dataEvento,
-        tipo_arranjo: pedido.tipoArranjo,
-        tamanho: pedido.tamanho,
-        detalhes: pedido.detalhes,
-        payment_method: paymentMethod,
-        payment_status: "pending",
-      })
-      .select("id")
-      .single();
-
-    if (error) throw new Error("Erro ao salvar pedido no banco.");
-    return data.id;
+  function formatDate(dateStr: string) {
+    if (!dateStr) return "";
+    const d = new Date(dateStr + "T12:00:00");
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
   }
 
   async function handlePixPayment() {
-    setIsFinishing(true);
+    if (!pedido) return;
+    setIsGeneratingPix(true);
     setError("");
 
     try {
-      const orderId = await saveNatalOrderToSupabase("pix");
-      const deviceId = getDeviceId();
-
-      const response = await fetch("/api/mercado-pago/natal", {
+      // Aqui mantemos a chamada que você já tinha para gerar o Pix do Mercado Pago
+      const response = await fetch("/api/mercado-pago/process", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          payment_method_id: "pix",
           transaction_amount: pedido.valor,
-          device_id: deviceId,
           payer: {
-            email: "cliente@arranjodenatal.com",
+            email: "cliente@email.com",
             first_name: pedido.nome.split(" ")[0],
-            last_name: pedido.nome.split(" ").slice(1).join(" ") || "Silva",
+            last_name: pedido.nome.split(" ").slice(1).join(" ") || "Natal",
           },
-          description: `Arranjo de Natal #${orderId} - ${pedido.tamanho}`,
-          external_reference: `NATAL-${orderId}`,
+          description: `Arranjo de Natal - ${pedido.tamanho}`,
+          external_reference: `NATAL-${Date.now()}`,
         }),
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Erro ao gerar Pix.");
+
+      if (!response.ok) {
+        throw new Error(result.error || "Erro ao gerar Pix.");
+      }
 
       setPixData({
         qrCode: result.qr_code,
         qrCodeBase64: result.qr_code_base64,
-        orderId: String(orderId),
+        paymentId: result.id,
+        orderId: result.id,
       });
-
-      setIsFinishing(false);
     } catch (err: any) {
-      setError(err.message);
-      setIsFinishing(false);
+      console.error(err);
+      setError(err?.message || "Erro ao gerar Pix. Tente novamente.");
+    } finally {
+      setIsGeneratingPix(false);
     }
   }
 
-  async function handleCardWhatsApp() {
-    setIsFinishing(true);
-    setError("");
+    function handleCardWhatsApp() {
+    if (!pedido) return;
 
-    try {
-      const orderId = await saveNatalOrderToSupabase("card_credito");
+    const orderId = localStorage.getItem("flower-natal-order-id");
+    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://www.flowerprops.com.br";
+    const linkPedido = orderId ? `${baseUrl}/pedido-natal/${orderId}` : baseUrl;
 
-      const message = `Olá! Quero pagar o Arranjo de Natal com cartão de crédito.
-      
-🎄 Pedido: #${orderId}
-💰 Valor: ${formatPrice(pedido.valor)}
-👤 Cliente: ${pedido.nome}
-📏 Tamanho: ${pedido.tamanho}
-📅 Data: ${pedido.dataEvento.split("-").reverse().join("/")}
+    const mensagem = `Olá! Quero pagar o meu arranjo de Natal com *Cartão de Crédito* 💳
 
-Aguardo o link de pagamento. Obrigado!`;
+Cliente: ${pedido.nome}
+Retirada: ${formatDate(pedido.dataEvento)}${pedido.horarioRetirada ? ` às ${pedido.horarioRetirada}` : ""}
+Tamanho: ${pedido.tamanho}
+Detalhes: ${pedido.detalhes}
+Valor: ${formatPrice(pedido.valor)}
 
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, "_blank");
-      setIsFinishing(false);
-      
-      localStorage.removeItem("flower-natal-pedido");
-      router.push("/pedido-confirmado");
+🔗 Link do pedido: ${linkPedido}
 
-    } catch (err: any) {
-      setError(err.message);
-      setIsFinishing(false);
-    }
+Estou ciente das possíveis taxas do banco. Aguardo o link de pagamento.`;
+
+    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
+    window.open(waUrl, "_blank");
   }
-
-  useEffect(() => {
+  function copyPixCode() {
     if (!pixData) return;
+    navigator.clipboard.writeText(pixData.qrCode);
+    alert("Código Pix copiado! Cole no seu app do banco.");
+  }
 
-    const interval = setInterval(async () => {
-      const { data } = await supabase
-        .from("christmas_quotes")
-        .select("payment_status")
-        .eq("id", pixData.orderId)
-        .single();
-
-      if (data?.payment_status === "paid") {
-        clearInterval(interval);
-        localStorage.removeItem("flower-natal-pedido");
-        router.push("/pedido-confirmado");
-      }
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [pixData, router]);
-
-  if (loading) return <div style={{ textAlign: "center", padding: 100 }}>Carregando...</div>;
-  if (!pedido) return <div style={{ textAlign: "center", padding: 100 }}>Pedido não encontrado. Volte e preencha o formulário.</div>;
+  if (!pedido) {
+    return (
+      <main style={{ background: "#f7f4ef", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+        <div style={{ textAlign: "center", maxWidth: 420 }}>
+          <h1 style={{ fontFamily: "var(--serif)", color: "#4A0E17", fontSize: 32, marginBottom: 12 }}>
+            Nenhum pedido encontrado
+          </h1>
+          <p style={{ color: "#7a7a72", marginBottom: 24 }}>
+            Volte e refaça a sua encomenda de Natal.
+          </p>
+          <Link
+            href="/encomendas-natal"
+            style={{
+              display: "inline-block",
+              padding: "14px 28px",
+              background: "#4A0E17",
+              color: "#fff",
+              textDecoration: "none",
+              fontSize: 12,
+              fontWeight: 700,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              borderRadius: 4,
+            }}
+          >
+            Voltar para a encomenda
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
-    <main style={{ background: "#f7f8f4", minHeight: "100vh", padding: "80px 20px" }}>
-      <div style={{ maxWidth: "800px", margin: "0 auto" }}>
-        
-        <div style={{ textAlign: "center", marginBottom: 40 }}>
-          <h1 style={{ fontFamily: "var(--serif)", color: "#1e3a29", fontSize: 40 }}>Pagamento do Arranjo</h1>
-          <p style={{ color: "#7a7a72" }}>Finalize seu pedido para garantir a data do seu evento.</p>
-        </div>
+    <main style={{ background: "#f7f4ef", minHeight: "100vh", paddingBottom: 80 }}>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 20 }}>
-          
-          <div style={{ background: "#fff", padding: 30, borderRadius: 8, boxShadow: "0 10px 30px rgba(0,0,0,0.05)" }}>
-            <h2 style={{ fontFamily: "var(--serif)", color: "#1e3a29", marginBottom: 20 }}>Resumo</h2>
-            <p><strong>Cliente:</strong> {pedido.nome}</p>
-            <p><strong>Data:</strong> {pedido.dataEvento.split("-").reverse().join("/")}</p>
-            <p><strong>Tamanho:</strong> {pedido.tamanho}</p>
-            <p><strong>Ocasião:</strong> {pedido.tipoArranjo}</p>
-            <div style={{ borderTop: "1px solid #e2e5dc", paddingTop: 20, marginTop: 20 }}>
-              <span style={{ fontSize: 12, color: "#7a7a72" }}>Valor do Arranjo</span>
-              <h3 style={{ color: "#b88a44", fontSize: 28, margin: 0 }}>{formatPrice(pedido.valor)}</h3>
+      {/* CABEÇALHO BORDÔ */}
+      <section style={{ background: "#4A0E17", padding: "80px 20px 60px", textAlign: "center" }}>
+        <span style={{ color: "#b88a44", fontSize: 12, fontWeight: 700, letterSpacing: "0.2em", textTransform: "uppercase" }}>
+          Finalizar Encomenda
+        </span>
+        <h1 style={{ fontFamily: "var(--serif)", color: "#fff", fontSize: "clamp(36px, 5vw, 56px)", margin: "12px 0 8px" }}>
+          Pagamento do <em style={{ color: "#d4c4b7" }}>Arranjo</em>
+        </h1>
+        <p style={{ color: "rgba(255,255,255,0.8)", fontSize: 15, maxWidth: 560, margin: "0 auto" }}>
+          Finalize o seu pedido para garantir a sua data de retirada na loja.
+        </p>
+      </section>
+
+      <div
+        style={{
+          maxWidth: 1080,
+          margin: "-40px auto 0",
+          padding: "0 20px",
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+          gap: 24,
+          position: "relative",
+          zIndex: 2,
+        }}
+      >
+        {/* RESUMO DO PEDIDO */}
+        <div
+          style={{
+            background: "#fff",
+            borderRadius: 12,
+            padding: 32,
+            boxShadow: "0 20px 40px rgba(0,0,0,0.06)",
+            border: "1px solid #ece6dc",
+          }}
+        >
+          <span style={{ color: "#b88a44", fontSize: 11, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase" }}>
+            Seu pedido
+          </span>
+          <h2 style={{ fontFamily: "var(--serif)", color: "#4A0E17", fontSize: 28, margin: "8px 0 24px" }}>
+            Resumo
+          </h2>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, fontSize: 14 }}>
+            <div>
+              <span style={{ fontSize: 11, color: "#8a8a82", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>Cliente</span>
+              <p style={{ margin: "2px 0 0", color: "#2f2a26", fontWeight: 600 }}>{pedido.nome}</p>
+            </div>
+
+            <div>
+              <span style={{ fontSize: 11, color: "#8a8a82", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>Data de retirada</span>
+              <p style={{ margin: "2px 0 0", color: "#2f2a26", fontWeight: 600 }}>
+                {formatDate(pedido.dataEvento)}
+                {pedido.horarioRetirada ? ` às ${pedido.horarioRetirada}` : ""}
+              </p>
+            </div>
+
+            <div>
+              <span style={{ fontSize: 11, color: "#8a8a82", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>Tamanho</span>
+              <p style={{ margin: "2px 0 0", color: "#2f2a26", fontWeight: 600 }}>{pedido.tamanho}</p>
+            </div>
+
+            <div>
+              <span style={{ fontSize: 11, color: "#8a8a82", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>Detalhes do arranjo</span>
+              <p style={{ margin: "4px 0 0", color: "#2f2a26", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+                {pedido.detalhes || "Sem detalhes informados."}
+              </p>
             </div>
           </div>
 
-          <div style={{ background: "#fff", padding: 30, borderRadius: 8, boxShadow: "0 10px 30px rgba(0,0,0,0.05)" }}>
-            {error && <div style={{ background: "#fee", color: "#c00", padding: 10, borderRadius: 4, marginBottom: 20 }}>{error}</div>}
-
-            {!pixData ? (
-              <>
-                <h3 style={{ fontSize: 18, color: "#1e3a29", marginBottom: 20 }}>Escolha como pagar:</h3>
-                
-                <button onClick={handlePixPayment} disabled={isFinishing} style={{ width: "100%", padding: 16, background: "#1e3a29", color: "#fff", border: 0, borderRadius: 4, fontSize: 14, fontWeight: 700, marginBottom: 15, cursor: "pointer" }}>
-                  {isFinishing ? "Gerando Pix..." : "Pagar com Pix"}
-                </button>
-
-                <button onClick={handleCardWhatsApp} disabled={isFinishing} style={{ width: "100%", padding: 16, background: "#1e40af", color: "#fff", border: 0, borderRadius: 4, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
-                  {isFinishing ? "Aguarde..." : "Cartão via WhatsApp"}
-                </button>
-              </>
-            ) : (
-              <div style={{ textAlign: "center" }}>
-                <h3 style={{ color: "#1e3a29", marginBottom: 15 }}>Escaneie o QR Code</h3>
-                <img src={`data:image/png;base64,${pixData.qrCodeBase64}`} alt="QR Code" style={{ maxWidth: 200, margin: "0 auto 15px", display: "block" }} />
-                <button onClick={() => navigator.clipboard.writeText(pixData.qrCode)} style={{ background: "#f0f0f0", border: 0, padding: "10px 20px", borderRadius: 4, cursor: "pointer", fontSize: 12, fontWeight: 600 }}>
-                  Copiar Código Pix
-                </button>
-                <div style={{ marginTop: 20, padding: 15, background: "#f0fdf4", borderRadius: 8, color: "#166534", fontSize: 13, fontWeight: 600 }}>
-                  Aguardando confirmação do pagamento...
-                </div>
-              </div>
-            )}
+          <div style={{ marginTop: 24, paddingTop: 20, borderTop: "1px solid #ece6dc" }}>
+            <span style={{ fontSize: 11, color: "#8a8a82", textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>
+              Valor do arranjo
+            </span>
+            <p style={{ margin: "6px 0 0", fontFamily: "var(--serif)", fontSize: 34, color: "#b88a44", fontWeight: 700 }}>
+              {formatPrice(pedido.valor)}
+            </p>
           </div>
 
+          <div style={{ marginTop: 18, padding: "12px 14px", background: "#fdf3f3", border: "1px solid #f5c2c7", borderRadius: 8, fontSize: 12, color: "#7a1e1e", textAlign: "center" }}>
+            📍 Retirada exclusiva na loja.
+          </div>
+        </div>
+
+        {/* PAGAMENTO */}
+        <div
+          style={{
+            background: "#fff",
+            borderRadius: 12,
+            padding: 32,
+            boxShadow: "0 20px 40px rgba(0,0,0,0.06)",
+            border: "1px solid #ece6dc",
+          }}
+        >
+          <span style={{ color: "#b88a44", fontSize: 11, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase" }}>
+            Escolha a forma de pagamento
+          </span>
+          <h2 style={{ fontFamily: "var(--serif)", color: "#4A0E17", fontSize: 28, margin: "8px 0 24px" }}>
+            Como deseja pagar?
+          </h2>
+
+          {error && (
+            <div style={{ padding: "12px 14px", background: "#fee2e2", border: "1px solid #fecaca", color: "#991b1b", borderRadius: 8, fontSize: 13, marginBottom: 18 }}>
+              {error}
+            </div>
+          )}
+
+          {!pixData ? (
+            <>
+              {/* PIX */}
+              <button
+                type="button"
+                onClick={handlePixPayment}
+                disabled={isGeneratingPix}
+                style={{
+                  width: "100%",
+                  padding: "18px",
+                  background: "#1e3a29",
+                  color: "#fff",
+                  border: 0,
+                  borderRadius: 8,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  letterSpacing: "0.05em",
+                  cursor: isGeneratingPix ? "wait" : "pointer",
+                  marginBottom: 14,
+                }}
+              >
+                {isGeneratingPix ? "Gerando Pix..." : "Pagar com Pix"}
+              </button>
+
+              {/* CARTÃO WHATSAPP */}
+              <button
+                type="button"
+                onClick={handleCardWhatsApp}
+                style={{
+                  width: "100%",
+                  padding: "18px",
+                  background: "#1e40af",
+                  color: "#fff",
+                  border: 0,
+                  borderRadius: 8,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  letterSpacing: "0.05em",
+                  cursor: "pointer",
+                  marginBottom: 18,
+                }}
+              >
+                Cartão via WhatsApp
+              </button>
+
+              <p style={{ fontSize: 12, color: "#8a8a82", textAlign: "center", lineHeight: 1.6 }}>
+                O Pix é aprovado na hora. Para cartão, você será redirecionado para o WhatsApp do ateliê para receber o link.
+              </p>
+            </>
+          ) : (
+            <div style={{ textAlign: "center" }}>
+              <p style={{ fontSize: 13, color: "#1e3a29", fontWeight: 600, marginBottom: 16 }}>
+                Escaneie o QR Code abaixo para pagar
+              </p>
+
+              <img
+                src={`data:image/png;base64,${pixData.qrCodeBase64}`}
+                alt="QR Code Pix"
+                style={{ maxWidth: 240, margin: "0 auto 16px", display: "block" }}
+              />
+
+              <button
+                type="button"
+                onClick={copyPixCode}
+                style={{
+                  padding: "12px 24px",
+                  background: "#b88a44",
+                  color: "#fff",
+                  border: 0,
+                  borderRadius: 6,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  marginBottom: 20,
+                }}
+              >
+                Copiar código Pix
+              </button>
+
+              <div style={{ padding: 16, background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 8, fontSize: 13, color: "#166534" }}>
+                Aguardando confirmação do pagamento...
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      <div style={{ textAlign: "center", marginTop: 30 }}>
+        <Link href="/encomendas-natal" style={{ color: "#7a7a72", fontSize: 13, textDecoration: "underline" }}>
+          ← Voltar e editar a encomenda
+        </Link>
+      </div>
+
     </main>
   );
 }

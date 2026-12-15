@@ -30,14 +30,12 @@ export default function EncomendasNatalPage() {
     e.preventDefault();
     setIsLoading(true);
 
-    // 1. Define o valor baseado na opção de tamanho
     let valorBase = 0;
     if (tamanho.includes("PP")) valorBase = 160;
     else if (tamanho.includes("Pequeno")) valorBase = 250;
     else if (tamanho.includes("Médio")) valorBase = 360;
     else if (tamanho.includes("Grande")) valorBase = 450;
 
-    // 2. Monta o objeto com os dados do pedido
     const dadosPedido = {
       nome,
       dataEvento,
@@ -47,30 +45,35 @@ export default function EncomendasNatalPage() {
       valor: valorBase,
     };
 
-    // 3. Salva temporariamente no navegador
     localStorage.setItem("flower-natal-pedido", JSON.stringify(dadosPedido));
 
     try {
-      // 4. Salva o pedido no banco de dados na tabela christmas_quotes
-      const { error } = await supabase.from("christmas_quotes").insert([{
-        nome: nome,
-        data_evento: dataEvento,
-        tipo_arranjo: "Retirada na loja",
-        tamanho: tamanho,
-        detalhes: detalhes,
-        valor: valorBase,
-        payment_status: "pendente",
-        payment_method: "pix"
-      }]);
+      // 👇 CORREÇÃO: Captura o ID do pedido inserido
+      const { data: inserted, error } = await supabase
+        .from("christmas_quotes")
+        .insert([{
+          nome: nome,
+          data_evento: dataEvento,
+          tipo_arranjo: "Retirada na loja",
+          tamanho: tamanho,
+          detalhes: detalhes,
+          valor: valorBase,
+          payment_status: "pendente",
+          payment_method: "pix"
+        }])
+        .select()
+        .single();
 
-      if (error) {
+      if (error || !inserted) {
         console.error("Erro ao salvar pedido:", error);
         alert("Houve um erro ao registrar seu pedido. Tente novamente.");
         setIsLoading(false);
         return;
       }
 
-      // 5. Redireciona para a tela de pagamento
+      // 👇 CORREÇÃO: Salva o ID do pedido no localStorage para gerar o link na tela de pagamento
+      localStorage.setItem("flower-natal-order-id", String(inserted.id));
+
       router.push("/encomendas-natal/pagamento");
     } catch (err) {
       console.error("Erro inesperado:", err);
