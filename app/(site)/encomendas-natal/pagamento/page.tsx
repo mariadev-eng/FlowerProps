@@ -96,7 +96,7 @@ export default function PagamentoArranjoPage() {
 
     const orderId = localStorage.getItem("flower-natal-order-id");
     const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://www.flowerprops.com.br";
-    const linkPedido = orderId ? `${baseUrl}/orcamento-natal/${orderId}` : baseUrl;
+    const linkPedido = orderId ? `${baseUrl}/pedido-natal/${orderId}` : baseUrl;
 
     const mensagem = `Olá! Quero pagar o meu arranjo de Natal com *Cartão de Crédito* 💳
 
