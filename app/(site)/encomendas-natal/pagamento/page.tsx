@@ -91,12 +91,12 @@ export default function PagamentoArranjoPage() {
     }
   }
 
-    function handleCardWhatsApp() {
+     function handleCardWhatsApp() {
     if (!pedido) return;
 
     const orderId = localStorage.getItem("flower-natal-order-id");
     const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://www.flowerprops.com.br";
-    const linkPedido = orderId ? `${baseUrl}/pedido-natal/${orderId}` : baseUrl;
+    const linkPedido = orderId ? `${baseUrl}/orcamento-natal/${orderId}` : baseUrl;
 
     const mensagem = `Olá! Quero pagar o meu arranjo de Natal com *Cartão de Crédito* 💳
 
@@ -106,7 +106,7 @@ Tamanho: ${pedido.tamanho}
 Detalhes: ${pedido.detalhes}
 Valor: ${formatPrice(pedido.valor)}
 
-🔗 Link do pedido: ${linkPedido}
+🔗 Link do orçamento: ${linkPedido}
 
 Estou ciente das possíveis taxas do banco. Aguardo o link de pagamento.`;
 
