@@ -114,7 +114,6 @@ export default function OrcamentoNatalPage() {
         <div style={sectionStyle}>
           <div style={sectionTitleStyle}>Cliente</div>
           <div style={clientNameStyle}>{pedido.nome}</div>
-          <div style={clientSubStyle}>Encomenda de Arranjo de Natal</div>
         </div>
 
         <div style={dashedDividerStyle} />
@@ -122,7 +121,7 @@ export default function OrcamentoNatalPage() {
         {/* RETIRADA */}
         <div style={sectionStyle}>
           <div style={sectionTitleStyle}>Retirada</div>
-          <div style={addressLineStyle}>🏪 Retirada no ateliê FLOWER</div>
+          <div style={addressLineStyle}> Retirada no ateliê FLOWER</div>
           <div style={addressLineStyle}>{formatDateWithWeekday(pedido.data_evento)}</div>
         </div>
 
