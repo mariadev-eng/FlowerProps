@@ -54,7 +54,6 @@ export default function PagamentoArranjoPage() {
     setError("");
 
     try {
-      // Aqui mantemos a chamada que você já tinha para gerar o Pix do Mercado Pago
       const response = await fetch("/api/mercado-pago/process", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -90,6 +89,7 @@ export default function PagamentoArranjoPage() {
       setIsGeneratingPix(false);
     }
   }
+
   function handleCardWhatsApp() {
     if (!pedido) return;
 
@@ -97,16 +97,8 @@ export default function PagamentoArranjoPage() {
     const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://www.flowerprops.com.br";
     const linkPedido = orderId ? `${baseUrl}/orcamento-natal/${orderId}` : baseUrl;
 
-    console.log("DEBUG orderId:", orderId);
-    console.log("DEBUG linkPedido:", linkPedido);
-
     const mensagem = `Olá! Quero pagar o meu arranjo de Natal com *Cartão de Crédito* 💳
 
-Cliente: ${pedido.nome}
-Retirada: ${formatDate(pedido.dataEvento)}${pedido.horarioRetirada ? ` às ${pedido.horarioRetirada}` : ""}
-Tamanho: ${pedido.tamanho}
-Detalhes: ${pedido.detalhes}
-Valor: ${formatPrice(pedido.valor)}
 
 🔗 Link do orçamento: ${linkPedido}
 
@@ -115,6 +107,7 @@ Estou ciente das possíveis taxas do banco. Aguardo o link de pagamento.`;
     const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
     window.open(waUrl, "_blank");
   }
+
   function copyPixCode() {
     if (!pixData) return;
     navigator.clipboard.writeText(pixData.qrCode);
@@ -280,13 +273,18 @@ Estou ciente das possíveis taxas do banco. Aguardo o link de pagamento.`;
                   fontWeight: 700,
                   letterSpacing: "0.05em",
                   cursor: isGeneratingPix ? "wait" : "pointer",
-                  marginBottom: 14,
+                  marginBottom: 8,
                 }}
               >
                 {isGeneratingPix ? "Gerando Pix..." : "Pagar com Pix"}
               </button>
 
-              {/* CARTÃO WHATSAPP */}
+              {/* TEXTO ABAIXO DO BOTÃO DE PIX */}
+              <p style={{ fontSize: 12, color: "#8a8a82", textAlign: "center", lineHeight: 1.6, marginBottom: 18 }}>
+                O Pix é aprovado na hora. Você pode pagar escaneando o QR Code ou copiando o código.
+              </p>
+
+              {/* CARTÃO DE CRÉDITO */}
               <button
                 type="button"
                 onClick={handleCardWhatsApp}
@@ -301,14 +299,15 @@ Estou ciente das possíveis taxas do banco. Aguardo o link de pagamento.`;
                   fontWeight: 700,
                   letterSpacing: "0.05em",
                   cursor: "pointer",
-                  marginBottom: 18,
+                  marginBottom: 8,
                 }}
               >
-                Cartão via WhatsApp
+                Cartão de Crédito
               </button>
 
-              <p style={{ fontSize: 12, color: "#8a8a82", textAlign: "center", lineHeight: 1.6 }}>
-                O Pix é aprovado na hora. Para cartão, você será redirecionado para o WhatsApp do ateliê para receber o link.
+              {/* TEXTO ABAIXO DO BOTÃO DE CARTÃO */}
+              <p style={{ fontSize: 12, color: "#8a8a82", textAlign: "center", lineHeight: 1.6, marginBottom: 18 }}>
+                Pagamentos no cartão de crédito podem sofrer acréscimo de taxas do banco/maquininha. Ao clicar, você será redirecionado ao WhatsApp do ateliê para receber o link seguro.
               </p>
             </>
           ) : (
