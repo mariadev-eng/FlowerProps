@@ -88,7 +88,7 @@ export default function OrcamentoNatalPage() {
     return (
       <main style={loadingWrapStyle}>
         <div style={notFoundCardStyle}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🎄</div>
+          <div style={{ fontSize: 48, marginBottom: 16 }}></div>
           <h1 style={{ margin: "0 0 12px", fontSize: 20, fontWeight: 600, color: "#3f493b" }}>
             Orçamento não encontrado
           </h1>
