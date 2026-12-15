@@ -48,7 +48,8 @@ export default function EncomendasNatalPage() {
     localStorage.setItem("flower-natal-pedido", JSON.stringify(dadosPedido));
 
     try {
-      // 👇 CORREÇÃO: Captura o ID do pedido inserido
+      console.log("1. Iniciando insert...");
+
       const { data: inserted, error } = await supabase
         .from("christmas_quotes")
         .insert([{
@@ -64,6 +65,8 @@ export default function EncomendasNatalPage() {
         .select()
         .single();
 
+      console.log("2. Resultado do insert:", { inserted, error });
+
       if (error || !inserted) {
         console.error("Erro ao salvar pedido:", error);
         alert("Houve um erro ao registrar seu pedido. Tente novamente.");
@@ -71,8 +74,9 @@ export default function EncomendasNatalPage() {
         return;
       }
 
-      // 👇 CORREÇÃO: Salva o ID do pedido no localStorage para gerar o link na tela de pagamento
+      console.log("3. ID do pedido:", inserted.id);
       localStorage.setItem("flower-natal-order-id", String(inserted.id));
+      console.log("4. localStorage salvo:", localStorage.getItem("flower-natal-order-id"));
 
       router.push("/encomendas-natal/pagamento");
     } catch (err) {
