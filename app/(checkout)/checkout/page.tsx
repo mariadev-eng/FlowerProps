@@ -3,6 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import {
+  getAvailableDates,
+  getAvailableTimes,
+  formatDateBR,
+  formatDateISO,
+  isDateAllowed,
+  isTimeAllowed,
+} from "@/lib/schedule";
 
 type CartItem = {
   id: number;
@@ -28,7 +36,10 @@ type FormData = {
   observation: string;
 };
 
-type FormErrors = Partial<Record<keyof FormData, string>>;
+type FormErrors = Partial<Record<keyof FormData, string>> & {
+  scheduleDate?: string;
+  scheduleTime?: string;
+};
 
 const DELIVERY_FEE = 15;
 
@@ -36,7 +47,7 @@ export default function CheckoutPage() {
   const router = useRouter();
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  
+
   // Estados do cupom
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
@@ -46,6 +57,10 @@ export default function CheckoutPage() {
   const [deliveryMethod, setDeliveryMethod] = useState<"delivery" | "pickup">(
     "delivery"
   );
+
+  // 👇 NOVOS ESTADOS DE AGENDAMENTO
+  const [scheduleDate, setScheduleDate] = useState(""); // "YYYY-MM-DD"
+  const [scheduleTime, setScheduleTime] = useState(""); // "HH:MM"
 
   const [formData, setFormData] = useState<FormData>({
     name: "",
@@ -98,6 +113,10 @@ export default function CheckoutPage() {
         if (savedData.deliveryMethod === "pickup") {
           setDeliveryMethod("pickup");
         }
+
+        // 👇 CARREGA AGENDAMENTO SALVO
+        if (savedData.scheduleDate) setScheduleDate(savedData.scheduleDate);
+        if (savedData.scheduleTime) setScheduleTime(savedData.scheduleTime);
       } catch {
         localStorage.removeItem("flower-checkout");
       }
@@ -173,7 +192,9 @@ export default function CheckoutPage() {
     }
 
     if (subtotal < data.min_order_value) {
-      setCouponError(`Valor mínimo para este cupom: ${formatPrice(data.min_order_value)}`);
+      setCouponError(
+        `Valor mínimo para este cupom: ${formatPrice(data.min_order_value)}`
+      );
       setAppliedCoupon(null);
       setIsValidatingCoupon(false);
       return;
@@ -226,9 +247,7 @@ export default function CheckoutPage() {
     }));
 
     try {
-      const response = await fetch(
-        `https://viacep.com.br/ws/${cleanCep}/json/`
-      );
+      const response = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
 
       if (!response.ok) {
         throw new Error("Erro ao consultar CEP.");
@@ -356,6 +375,16 @@ export default function CheckoutPage() {
       }
     }
 
+    // 👇 VALIDAÇÃO DO AGENDAMENTO
+    if (!scheduleDate || !isDateAllowed(scheduleDate)) {
+      newErrors.scheduleDate =
+        "Escolha uma data entre 20/12/2026 e 30/12/2026.";
+    }
+
+    if (!scheduleTime || !isTimeAllowed(scheduleTime)) {
+      newErrors.scheduleTime = "Escolha um horário entre 08:00 e 19:00.";
+    }
+
     setErrors(newErrors);
     setShowErrors(true);
 
@@ -380,6 +409,9 @@ export default function CheckoutPage() {
     const checkoutData = {
       ...formData,
       deliveryMethod,
+      // 👇 SALVA AGENDAMENTO
+      scheduleDate,
+      scheduleTime,
     };
 
     localStorage.setItem("flower-checkout", JSON.stringify(checkoutData));
@@ -387,22 +419,27 @@ export default function CheckoutPage() {
     router.push("/revisao");
   }
 
+  const availableDates = getAvailableDates();
+  const availableTimes = getAvailableTimes();
+
   return (
     <main className="checkout-page">
       {/* HEADER COM A LOGO NO TAMANHO CORRETO */}
       <header className="checkout-header">
         <div className="checkout-header-inner">
-          <a href="/" className="checkout-logo" style={{ display: "flex", alignItems: "center" }}>
-            <img 
-              src="/images/logonova.png" 
-              alt="FLOWER" 
-              style={{ height: "100px", width: "auto", objectFit: "contain" }} 
+          <a
+            href="/"
+            className="checkout-logo"
+            style={{ display: "flex", alignItems: "center" }}
+          >
+            <img
+              src="/images/logonova.png"
+              alt="FLOWER"
+              style={{ height: "100px", width: "auto", objectFit: "contain" }}
             />
           </a>
 
-          <span className="checkout-header-title">
-            Finalização do pedido
-          </span>
+          <span className="checkout-header-title">Finalização do pedido</span>
 
           <a href="/" className="checkout-back">
             ← Voltar ao ateliê
@@ -529,11 +566,87 @@ export default function CheckoutPage() {
             </div>
           </section>
 
+          {/* 👇 AGENDAMENTO (NOVO) */}
+          <section className="checkout-section">
+            <div className="checkout-section-title">
+              <span>03</span>
+
+              <div>
+                <h2>
+                  {deliveryMethod === "pickup"
+                    ? "Data da retirada"
+                    : "Data da entrega"}
+                </h2>
+                <p>
+                  Escolha entre 20/12/2026 e 30/12/2026, das 08h às 19h.
+                </p>
+              </div>
+            </div>
+
+            <div className="schedule-fields">
+              <label>
+                Data
+                <select
+                  value={scheduleDate}
+                  onChange={(e) => {
+                    setScheduleDate(e.target.value);
+                    if (errors.scheduleDate) {
+                      setErrors((c) => ({ ...c, scheduleDate: "" }));
+                    }
+                  }}
+                  className={
+                    showErrors && errors.scheduleDate ? "input-error" : ""
+                  }
+                >
+                  <option value="">Selecione uma data</option>
+                  {availableDates.map((d) => {
+                    const iso = formatDateISO(d);
+                    return (
+                      <option key={iso} value={iso}>
+                        {formatDateBR(d)}
+                      </option>
+                    );
+                  })}
+                </select>
+                {showErrors && errors.scheduleDate && (
+                  <small className="field-error">{errors.scheduleDate}</small>
+                )}
+              </label>
+
+              <label>
+                Horário
+                <select
+                  value={scheduleTime}
+                  onChange={(e) => {
+                    setScheduleTime(e.target.value);
+                    if (errors.scheduleTime) {
+                      setErrors((c) => ({ ...c, scheduleTime: "" }));
+                    }
+                  }}
+                  disabled={!scheduleDate}
+                  className={
+                    showErrors && errors.scheduleTime ? "input-error" : ""
+                  }
+                >
+                  <option value="">Selecione um horário</option>
+                  {availableTimes.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+                {showErrors && errors.scheduleTime && (
+                  <small className="field-error">{errors.scheduleTime}</small>
+                )}
+              </label>
+            </div>
+          </section>
+
           {/* ENDEREÇO */}
           {deliveryMethod === "delivery" && (
             <section className="checkout-section">
               <div className="checkout-section-title">
-                <span>03</span>
+                <span>04</span>
 
                 <div>
                   <h2>Endereço de entrega</h2>
@@ -584,7 +697,9 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     value={formData.street}
-                    onChange={(event) => handleChange("street", event.target.value)}
+                    onChange={(event) =>
+                      handleChange("street", event.target.value)
+                    }
                     placeholder="Nome da rua"
                     className={showErrors && errors.street ? "input-error" : ""}
                   />
@@ -631,7 +746,9 @@ export default function CheckoutPage() {
                     <input
                       type="text"
                       value={formData.city}
-                      onChange={(event) => handleChange("city", event.target.value)}
+                      onChange={(event) =>
+                        handleChange("city", event.target.value)
+                      }
                       placeholder="Sua cidade"
                       className={showErrors && errors.city ? "input-error" : ""}
                     />
@@ -657,7 +774,7 @@ export default function CheckoutPage() {
           {/* OBSERVAÇÕES */}
           <section className="checkout-section">
             <div className="checkout-section-title">
-              <span>{deliveryMethod === "delivery" ? "04" : "03"}</span>
+              <span>{deliveryMethod === "delivery" ? "05" : "04"}</span>
 
               <div>
                 <h2>Observações</h2>
@@ -731,25 +848,27 @@ export default function CheckoutPage() {
           )}
 
           {/* CAMPO DE CUPOM */}
-          <div style={{ 
-            marginTop: 24, 
-            marginBottom: 24, 
-            paddingTop: 16, 
-            borderTop: "1px solid #e0e0dc" 
-          }}>
-            <span 
-              style={{ 
-                fontSize: 10, 
-                fontWeight: 700, 
-                color: "#7a7a72", 
-                textTransform: "uppercase", 
+          <div
+            style={{
+              marginTop: 24,
+              marginBottom: 24,
+              paddingTop: 16,
+              borderTop: "1px solid #e0e0dc",
+            }}
+          >
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                color: "#7a7a72",
+                textTransform: "uppercase",
                 letterSpacing: "0.1em",
-                fontFamily: "inherit"
+                fontFamily: "inherit",
               }}
             >
               Cupom de Desconto
             </span>
-            
+
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
               <input
                 type="text"
@@ -757,17 +876,17 @@ export default function CheckoutPage() {
                 value={couponCode}
                 onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                 disabled={!!appliedCoupon}
-                style={{ 
-                  flex: 1, 
-                  padding: "10px 0", 
+                style={{
+                  flex: 1,
+                  padding: "10px 0",
                   background: "transparent",
                   border: "none",
-                  borderBottom: "1px solid #d1d5db", 
-                  fontSize: 14, 
+                  borderBottom: "1px solid #d1d5db",
+                  fontSize: 14,
                   textTransform: "uppercase",
                   outline: "none",
                   fontFamily: "inherit",
-                  color: "#2f2a26"
+                  color: "#2f2a26",
                 }}
               />
               {appliedCoupon ? (
@@ -777,15 +896,15 @@ export default function CheckoutPage() {
                     setAppliedCoupon(null);
                     setCouponCode("");
                   }}
-                  style={{ 
-                    padding: "0", 
-                    background: "transparent", 
-                    color: "#991b1b", 
-                    border: "none", 
-                    fontSize: 11, 
-                    fontWeight: 600, 
+                  style={{
+                    padding: "0",
+                    background: "transparent",
+                    color: "#991b1b",
+                    border: "none",
+                    fontSize: 11,
+                    fontWeight: 600,
                     textDecoration: "underline",
-                    cursor: "pointer" 
+                    cursor: "pointer",
                   }}
                 >
                   Remover
@@ -795,25 +914,40 @@ export default function CheckoutPage() {
                   type="button"
                   onClick={handleApplyCoupon}
                   disabled={isValidatingCoupon}
-                  style={{ 
-                    padding: "8px 16px", 
-                    background: "#2f2a26", 
-                    color: "#fff", 
-                    border: 0, 
-                    borderRadius: 4, 
-                    fontSize: 11, 
-                    fontWeight: 600, 
+                  style={{
+                    padding: "8px 16px",
+                    background: "#2f2a26",
+                    color: "#fff",
+                    border: 0,
+                    borderRadius: 4,
+                    fontSize: 11,
+                    fontWeight: 600,
                     letterSpacing: "0.05em",
                     textTransform: "uppercase",
-                    cursor: isValidatingCoupon ? "wait" : "pointer" 
+                    cursor: isValidatingCoupon ? "wait" : "pointer",
                   }}
                 >
                   {isValidatingCoupon ? "..." : "Aplicar"}
                 </button>
               )}
             </div>
-            {couponError && <p style={{ color: "#dc2626", fontSize: 11, marginTop: 8 }}>{couponError}</p>}
-            {appliedCoupon && <p style={{ color: "#166534", fontSize: 12, marginTop: 8, fontWeight: 600 }}>✅ Cupom "{appliedCoupon.code}" aplicado!</p>}
+            {couponError && (
+              <p style={{ color: "#dc2626", fontSize: 11, marginTop: 8 }}>
+                {couponError}
+              </p>
+            )}
+            {appliedCoupon && (
+              <p
+                style={{
+                  color: "#166534",
+                  fontSize: 12,
+                  marginTop: 8,
+                  fontWeight: 600,
+                }}
+              >
+                ✅ Cupom "{appliedCoupon.code}" aplicado!
+              </p>
+            )}
           </div>
 
           <div className="summary-line">
@@ -841,6 +975,28 @@ export default function CheckoutPage() {
               {deliveryFee === 0 ? "Grátis" : formatPrice(deliveryFee)}
             </strong>
           </div>
+
+          {/* 👇 AGENDAMENTO NO RESUMO */}
+          {scheduleDate && scheduleTime && (
+            <div className="summary-line">
+              <span>
+                {deliveryMethod === "delivery"
+                  ? "Entrega agendada"
+                  : "Retirada agendada"}
+              </span>
+              <strong style={{ fontSize: 13 }}>
+                {formatDateBR(
+                  new Date(
+                    Number(scheduleDate.slice(0, 4)),
+                    Number(scheduleDate.slice(5, 7)) - 1,
+                    Number(scheduleDate.slice(8, 10)),
+                    12
+                  )
+                )}{" "}
+                às {scheduleTime}
+              </strong>
+            </div>
+          )}
 
           <div className="summary-total">
             <span>Total</span>
