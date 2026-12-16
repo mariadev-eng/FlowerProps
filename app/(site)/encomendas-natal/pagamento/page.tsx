@@ -19,6 +19,7 @@ export default function PagamentoArranjoPage() {
   const router = useRouter();
   const [pedido, setPedido] = useState<DadosPedido | null>(null);
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
+  const [isGeneratingCardLink, setIsGeneratingCardLink] = useState(false);
   const [pixData, setPixData] = useState<{
     qrCode: string;
     qrCodeBase64: string;
@@ -92,22 +93,60 @@ export default function PagamentoArranjoPage() {
     }
   }
 
-  function handleCardWhatsApp() {
+  async function handleCardWhatsApp() {
     if (!pedido) return;
 
     const orderId = localStorage.getItem("flower-natal-order-id");
-    const baseUrl = typeof window !== "undefined" ? window.location.origin : "https://www.flowerprops.com.br";
-    const linkPedido = orderId ? `${baseUrl}/orcamento-natal/${orderId}` : baseUrl;
+    if (!orderId) {
+      alert("ID do pedido não encontrado. Volte e refaça a encomenda.");
+      return;
+    }
 
-    const mensagem = `Olá! Quero pagar o meu arranjo de Natal com *Cartão de Crédito* 💳
+    setIsGeneratingCardLink(true);
+    setError("");
 
+    try {
+      // Gera o link de pagamento no Mercado Pago com o external_reference = orderId
+      const response = await fetch("/api/mercado-pago/create-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId,
+          amount: pedido.valor,
+          description: `Arranjo de Natal - ${pedido.tamanho}`,
+          customerName: pedido.nome,
+          customerEmail: "cliente@email.com",
+        }),
+      });
 
-🔗 Link do orçamento: ${linkPedido}
+      const result = await response.json();
 
-Estou ciente das possíveis taxas do banco. Aguardo o link de pagamento.`;
+      if (!response.ok || !result.init_point) {
+        throw new Error(result.error || "Erro ao gerar link de pagamento.");
+      }
 
-    const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
-    window.open(waUrl, "_blank");
+      const linkPagamento = result.init_point;
+
+      const mensagem = `Olá! Quero pagar o meu arranjo de Natal com *Cartão de Crédito* 💳
+
+👤 Cliente: ${pedido.nome}
+📅 Retirada: ${formatDate(pedido.dataEvento)}${pedido.horarioRetirada ? ` às ${pedido.horarioRetirada}` : ""}
+🌸 Tamanho: ${pedido.tamanho}
+📝 Detalhes: ${pedido.detalhes}
+💰 Valor: ${formatPrice(pedido.valor)}
+
+🔗 Link de pagamento: ${linkPagamento}
+
+Estou ciente das possíveis taxas do banco.`;
+
+      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
+      window.open(waUrl, "_blank");
+    } catch (err: any) {
+      console.error(err);
+      setError(err?.message || "Erro ao gerar link de pagamento.");
+    } finally {
+      setIsGeneratingCardLink(false);
+    }
   }
 
   function copyPixCode() {
@@ -290,26 +329,27 @@ Estou ciente das possíveis taxas do banco. Aguardo o link de pagamento.`;
               <button
                 type="button"
                 onClick={handleCardWhatsApp}
+                disabled={isGeneratingCardLink}
                 style={{
                   width: "100%",
                   padding: "18px",
-                  background: "#1e40af",
+                  background: isGeneratingCardLink ? "#9ca3af" : "#1e40af",
                   color: "#fff",
                   border: 0,
                   borderRadius: 8,
                   fontSize: 14,
                   fontWeight: 700,
                   letterSpacing: "0.05em",
-                  cursor: "pointer",
+                  cursor: isGeneratingCardLink ? "wait" : "pointer",
                   marginBottom: 8,
                 }}
               >
-                Cartão de Crédito
+                {isGeneratingCardLink ? "Gerando link..." : "Cartão de Crédito"}
               </button>
 
               {/* TEXTO ABAIXO DO BOTÃO DE CARTÃO */}
               <p style={{ fontSize: 12, color: "#8a8a82", textAlign: "center", lineHeight: 1.6, marginBottom: 18 }}>
-                Pagamentos no cartão de crédito podem sofrer acréscimo de taxas do banco/maquininha. Ao clicar, você será redirecionado ao WhatsApp do ateliê para receber o link seguro.
+                Pagamentos no cartão de crédito podem sofrer acréscimo de taxas do banco/maquininha. Ao clicar, o link seguro será enviado pelo WhatsApp do ateliê.
               </p>
             </>
           ) : (
