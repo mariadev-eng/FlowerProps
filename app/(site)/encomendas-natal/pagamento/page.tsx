@@ -54,6 +54,8 @@ export default function PagamentoArranjoPage() {
     setError("");
 
     try {
+      const orderId = localStorage.getItem("flower-natal-order-id");
+
       const response = await fetch("/api/mercado-pago/process", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -66,7 +68,7 @@ export default function PagamentoArranjoPage() {
             last_name: pedido.nome.split(" ").slice(1).join(" ") || "Natal",
           },
           description: `Arranjo de Natal - ${pedido.tamanho}`,
-          external_reference: `NATAL-${Date.now()}`,
+          external_reference: orderId || `NATAL-${Date.now()}`,
         }),
       });
 
