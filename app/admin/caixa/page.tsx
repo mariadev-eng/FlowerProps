@@ -54,7 +54,7 @@ type Order = {
   isNatal?: boolean;
   tamanho?: string;
   tipo_arranjo?: string;
-  data_evento?: string;
+  data_evento?: string
 };
 
 type ProductColor = {
@@ -325,7 +325,7 @@ function FilaPedidos() {
       total: n.valor || 0,
       payment_method: n.payment_method || "pix",
       payment_status: n.payment_status || "pending",
-      order_status: "confirmed",
+      order_status: n.order_status || "pending",
       created_at: n.created_at,
       isNatal: true,
       tamanho: n.tamanho,
@@ -401,11 +401,10 @@ function FilaPedidos() {
     if (!confirm("Marcar esse pedido como ENTREGUE?")) return;
     setActionLoading(id);
 
-    if (isNatal) {
-      // 👇 CORREÇÃO: Deleta o pedido de Natal (christmas_quotes não tem order_status)
+        if (isNatal) {
       const { error } = await supabase
         .from("christmas_quotes")
-        .delete()
+        .update({ order_status: "delivered" })
         .eq("id", id);
       if (error) alert("Erro: " + error.message);
     } else {
@@ -616,6 +615,16 @@ Qualquer dúvida, estamos à disposição!`;
                       }}
                     >
                       {order.isNatal ? `🎄 Natal #${order.id}` : `Pedido #${order.id}`}
+                      {order.isNatal && (
+  <span style={{ marginLeft: 6, padding: "2px 8px", borderRadius: 4, fontSize: 10, fontWeight: 600, background: "#dcfce7", color: "#166534" }}>
+    {order.order_status === "pending" ? "Pedido recebido"
+      : order.order_status === "preparing" ? "Em preparação"
+      : order.order_status === "production" ? "Em produção"
+      : order.order_status === "ready" ? "Pronto para retirada"
+      : order.order_status === "delivered" ? "Entregue"
+      : "Pedido recebido"}
+  </span>
+)}
                     </span>
                     <span
                       style={{
@@ -736,6 +745,56 @@ Qualquer dúvida, estamos à disposição!`;
                   <div style={{ fontStyle: "italic", marginTop: 8, borderLeft: "2px solid #bbf7d0", paddingLeft: 8 }}>
                     <span style={{ fontSize: 11, opacity: 0.8 }}>Detalhes: </span>
                     &ldquo;{order.observation || "Sem detalhes"}&rdquo;
+                  </div>
+                                    {/* SELETOR DE STATUS DE ACOMPANHAMENTO */}
+                  <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #bbf7d0" }}>
+                    <label style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#166534", display: "block", marginBottom: 6 }}>
+                      Status de Acompanhamento
+                    </label>
+                    <select
+                      value={order.order_status || "pending"}
+                      onChange={async (e) => {
+                        const newStatus = e.target.value;
+                        setActionLoading(order.id);
+
+                        const { error } = await supabase
+                          .from("christmas_quotes")
+                          .update({ order_status: newStatus })
+                          .eq("id", order.id);
+
+                        if (error) {
+                          alert("Erro ao atualizar status: " + error.message);
+                        } else {
+                          setOrders((current) =>
+                            current.map((o) =>
+                              o.id === order.id && o.isNatal
+                                ? { ...o, order_status: newStatus }
+                                : o
+                            )
+                          );
+                        }
+
+                        setActionLoading(null);
+                      }}
+                      disabled={actionLoading === order.id}
+                      style={{
+                        width: "100%",
+                        padding: "10px 12px",
+                        border: "1px solid #86efac",
+                        borderRadius: 6,
+                        fontSize: 13,
+                        background: "#fff",
+                        color: "#166534",
+                        fontWeight: 600,
+                        cursor: actionLoading === order.id ? "wait" : "pointer",
+                      }}
+                    >
+                      <option value="pending">Pedido recebido</option>
+                      <option value="preparing">Em preparação</option>
+                      <option value="production">Em produção</option>
+                      <option value="ready">Pronto para retirada</option>
+                      <option value="delivered">Entregue</option>
+                    </select>
                   </div>
                 </div>
               ) : (
