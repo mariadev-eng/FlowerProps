@@ -129,11 +129,6 @@ export default function PagamentoArranjoPage() {
 
       const mensagem = `Olá! Quero pagar o meu arranjo de Natal com *Cartão de Crédito* 💳
 
-👤 Cliente: ${pedido.nome}
-📅 Retirada: ${formatDate(pedido.dataEvento)}${pedido.horarioRetirada ? ` às ${pedido.horarioRetirada}` : ""}
-🌸 Tamanho: ${pedido.tamanho}
-📝 Detalhes: ${pedido.detalhes}
-💰 Valor: ${formatPrice(pedido.valor)}
 
 🔗 Link de pagamento: ${linkPagamento}
 
