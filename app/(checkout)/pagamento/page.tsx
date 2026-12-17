@@ -453,7 +453,7 @@ export default function PaymentPage() {
                   </div>
                 </div>
 
-                {isFinishing ? "Gerando link..." : "Pagar com cartão de crédito"}j
+                {isFinishing ? "Gerando link..." : "Pagar com cartão de crédito"}
               </section>
 
               <p className="payment-note" style={{ marginTop: 24 }}>
