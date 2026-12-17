@@ -282,7 +282,7 @@ export default function PagamentoArranjoPage() {
 
           {!pixData ? (
             <>
-              {/* PIX */}
+                            {/* PIX */}
               <button
                 type="button"
                 onClick={handlePixPayment}
@@ -310,7 +310,7 @@ export default function PagamentoArranjoPage() {
               </p>
 
               {/* CARTÃO DE CRÉDITO */}
-                           <button
+              <button
                 type="button"
                 onClick={handleCardWhatsApp}
                 disabled={isGeneratingCardLink}
