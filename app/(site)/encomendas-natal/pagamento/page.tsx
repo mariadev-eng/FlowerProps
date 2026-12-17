@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { initMercadoPago, CardPayment } from "@mercadopago/sdk-react";
+
+initMercadoPago(process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY!, {
+  locale: "pt-BR",
+});
 
 type DadosPedido = {
   nome: string;
@@ -13,13 +18,12 @@ type DadosPedido = {
   valor: number;
 };
 
-const WHATSAPP_NUMBER = "5522992298475";
-
 export default function PagamentoArranjoPage() {
   const router = useRouter();
   const [pedido, setPedido] = useState<DadosPedido | null>(null);
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
-  const [isGeneratingCardLink, setIsGeneratingCardLink] = useState(false);
+  const [showCardBrick, setShowCardBrick] = useState(false);
+  const [isProcessingCard, setIsProcessingCard] = useState(false);
   const [pixData, setPixData] = useState<{
     qrCode: string;
     qrCodeBase64: string;
@@ -27,6 +31,7 @@ export default function PagamentoArranjoPage() {
     orderId: number;
   } | null>(null);
   const [error, setError] = useState("");
+  const [cardStatus, setCardStatus] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("flower-natal-pedido");
@@ -90,46 +95,6 @@ export default function PagamentoArranjoPage() {
       setError(err?.message || "Erro ao gerar Pix. Tente novamente.");
     } finally {
       setIsGeneratingPix(false);
-    }
-  }
-  async function handleCardWhatsApp() {
-    if (!pedido) return;
-
-    const orderId = localStorage.getItem("flower-natal-order-id");
-    if (!orderId) {
-      alert("ID do pedido não encontrado. Volte e refaça a encomenda.");
-      return;
-    }
-
-    setIsGeneratingCardLink(true);
-    setError("");
-
-    try {
-      const response = await fetch("/api/mercado-pago/create-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderId,
-          amount: pedido.valor,
-          description: `Arranjo de Natal - ${pedido.tamanho}`,
-          customerName: pedido.nome,
-          customerEmail: "cliente@email.com",
-          orderType: "NATAL",
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.init_point) {
-        throw new Error(result.error || "Erro ao gerar link de pagamento.");
-      }
-
-      window.location.href = result.init_point;
-    } catch (err: any) {
-      console.error(err);
-      setError(err?.message || "Erro ao gerar link de pagamento.");
-    } finally {
-      setIsGeneratingCardLink(false);
     }
   }
 
@@ -280,9 +245,9 @@ export default function PagamentoArranjoPage() {
             </div>
           )}
 
-          {!pixData ? (
+          {!pixData && !showCardBrick && (
             <>
-                            {/* PIX */}
+              {/* PIX */}
               <button
                 type="button"
                 onClick={handlePixPayment}
@@ -304,39 +269,131 @@ export default function PagamentoArranjoPage() {
                 {isGeneratingPix ? "Gerando Pix..." : "Pagar com Pix"}
               </button>
 
-              {/* TEXTO ABAIXO DO BOTÃO DE PIX */}
               <p style={{ fontSize: 12, color: "#8a8a82", textAlign: "center", lineHeight: 1.6, marginBottom: 18 }}>
                 O Pix é aprovado na hora. Você pode pagar escaneando o QR Code ou copiando o código.
               </p>
 
-              {/* CARTÃO DE CRÉDITO */}
+              {/* CARTÃO DE CRÉDITO - ABRE O BRICK */}
               <button
                 type="button"
-                onClick={handleCardWhatsApp}
-                disabled={isGeneratingCardLink}
+                onClick={() => setShowCardBrick(true)}
                 style={{
                   width: "100%",
                   padding: "18px",
-                  background: isGeneratingCardLink ? "#9ca3af" : "#1e40af",
+                  background: "#1e40af",
                   color: "#fff",
                   border: 0,
                   borderRadius: 8,
                   fontSize: 14,
                   fontWeight: 700,
                   letterSpacing: "0.05em",
-                  cursor: isGeneratingCardLink ? "wait" : "pointer",
+                  cursor: "pointer",
                   marginBottom: 8,
                 }}
               >
-                {isGeneratingCardLink ? "Gerando link..." : "Cartão de Crédito"}
+                Cartão de Crédito
               </button>
 
-              {/* TEXTO ABAIXO DO BOTÃO DE CARTÃO */}
               <p style={{ fontSize: 12, color: "#8a8a82", textAlign: "center", lineHeight: 1.6, marginBottom: 18 }}>
-                Pagamentos no cartão de crédito podem sofrer acréscimo de taxas do banco.
+                Pagamento seguro com cartão de crédito. Os dados são protegidos pelo Mercado Pago.
               </p>
             </>
-          ) : (
+          )}
+
+          {/* BRICK DO CARTÃO DE CRÉDITO */}
+          {showCardBrick && !pixData && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowCardBrick(false)}
+                style={{
+                  background: "transparent",
+                  border: 0,
+                  color: "#7a7a72",
+                  fontSize: 12,
+                  textDecoration: "underline",
+                  cursor: "pointer",
+                  marginBottom: 16,
+                }}
+              >
+                ← Escolher outra forma de pagamento
+              </button>
+
+              <CardPayment
+  initialization={{
+    amount: pedido.valor,
+  }}
+  customization={{
+    paymentMethods: {
+      types: {
+        excluded: ["debit_card"], // 👈 aceita só crédito
+      },
+    },
+  }}
+  onSubmit={async (formData) => { // 👈 sem desestruturar
+    setIsProcessingCard(true);
+    setError("");
+
+    try {
+      const orderId = localStorage.getItem("flower-natal-order-id");
+
+      const response = await fetch("/api/mercado-pago/process", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: formData.token,
+          payment_method_id: formData.payment_method_id,
+          installments: formData.installments,
+          transaction_amount: pedido.valor,
+          payer: {
+            email: formData.payer?.email || "cliente@email.com",
+            first_name: pedido.nome.split(" ")[0],
+            last_name: pedido.nome.split(" ").slice(1).join(" ") || "Natal",
+          },
+          description: `Arranjo de Natal - ${pedido.tamanho}`,
+          external_reference: orderId || `NATAL-${Date.now()}`,
+          device_id: (formData as any).device_id,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || result.status !== "approved") {
+        throw new Error(
+          result.error ||
+            "Pagamento não aprovado. Verifique os dados do cartão."
+        );
+      }
+
+      if (orderId) {
+        localStorage.setItem("flower-natal-order-id", orderId);
+      }
+
+      window.location.href = orderId
+        ? `/acompanhar/${orderId}`
+        : "/acompanhar";
+    } catch (err: any) {
+      console.error("Erro no pagamento do cartão:", err);
+      setError(
+        err?.message ||
+          "Erro ao processar o pagamento. Verifique os dados do cartão."
+      );
+    } finally {
+      setIsProcessingCard(false);
+    }
+  }}
+/>
+
+              {isProcessingCard && (
+                <p style={{ textAlign: "center", fontSize: 13, color: "#7a7a72", marginTop: 16 }}>
+                  Processando pagamento...
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* QR CODE PIX */}
+          {pixData && (
             <div style={{ textAlign: "center" }}>
               <p style={{ fontSize: 13, color: "#1e3a29", fontWeight: 600, marginBottom: 16 }}>
                 Escaneie o QR Code abaixo para pagar
