@@ -5,7 +5,6 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    // O Mercado Pago envia eventos de pagamento
     const isPaymentEvent =
       body.type === "payment" ||
       body.action === "payment.created" ||
@@ -20,7 +19,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true });
     }
 
-    // Consulta os detalhes do pagamento na API do Mercado Pago
     const paymentResponse = await fetch(
       `https://api.mercadopago.com/v1/payments/${paymentId}`,
       {
@@ -32,29 +30,32 @@ export async function POST(request: Request) {
 
     const payment = await paymentResponse.json();
 
-    // O external_reference é o ID do pedido que você enviou ao criar o pagamento
-    const orderId = payment.external_reference;
+    if (payment.status !== "approved") {
+      return NextResponse.json({ received: true });
+    }
+
+    const externalRef = payment.external_reference || "";
+    const [prefix, orderId] = externalRef.split("-");
 
     if (!orderId) {
       return NextResponse.json({ received: true });
     }
 
-    // Se o pagamento foi aprovado, atualiza o status do pedido no Supabase
-    if (payment.status === "approved") {
-      const { error } = await supabase
+    if (prefix === "NATAL") {
+      await supabase
         .from("christmas_quotes")
         .update({ payment_status: "paid" })
         .eq("id", orderId);
-
-      if (error) {
-        console.error("Erro ao atualizar pedido:", error);
-      }
+    } else {
+      await supabase
+        .from("orders")
+        .update({ payment_status: "paid" })
+        .eq("id", orderId);
     }
 
     return NextResponse.json({ received: true });
   } catch (error) {
     console.error("Webhook error:", error);
-    // Sempre retorna 200 para o Mercado Pago não ficar reenviando
     return NextResponse.json({ received: true });
   }
 }

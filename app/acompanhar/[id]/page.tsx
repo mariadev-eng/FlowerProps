@@ -9,7 +9,6 @@ type Pedido = {
   id: number;
   nome: string;
   data_evento: string;
-  tipo_arranjo: string;
   tamanho: string;
   detalhes: string;
   valor: number;
@@ -17,6 +16,14 @@ type Pedido = {
   payment_method: string;
   order_status?: string | null;
   created_at: string;
+  isNatal?: boolean;
+  total?: number;
+  customer_name?: string;
+  customer_email?: string;
+  customer_phone?: string;
+  delivery_method?: string;
+  scheduled_date?: string | null;
+  observation?: string | null;
 };
 
 const STATUS_STEPS = [
@@ -40,19 +47,50 @@ export default function AcompanharPedidoPage() {
         return;
       }
 
-      const { data, error } = await supabase
+      // Tenta primeiro na tabela de Natal
+      const natalRes = await supabase
         .from("christmas_quotes")
         .select("*")
         .eq("id", id)
         .single();
 
-      if (error || !data) {
-        console.error("Erro ao carregar pedido:", error);
+      if (natalRes.data) {
+        setPedido({ ...natalRes.data, isNatal: true });
         setIsLoading(false);
         return;
       }
 
-      setPedido(data);
+      // Se não achou em Natal, busca na tabela de pedidos normais
+      const orderRes = await supabase
+        .from("orders")
+        .select("*")
+        .eq("id", id)
+        .single();
+
+      if (orderRes.data) {
+        const o = orderRes.data;
+        setPedido({
+          id: o.id,
+          nome: o.customer_name,
+          data_evento: o.scheduled_date || "",
+          tamanho: "",
+          detalhes: o.observation || "",
+          valor: o.total,
+          payment_status: o.payment_status,
+          payment_method: o.payment_method,
+          order_status: o.order_status,
+          created_at: o.created_at,
+          isNatal: false,
+          total: o.total,
+          customer_name: o.customer_name,
+          customer_email: o.customer_email,
+          customer_phone: o.customer_phone,
+          delivery_method: o.delivery_method,
+          scheduled_date: o.scheduled_date,
+          observation: o.observation,
+        });
+      }
+
       setIsLoading(false);
     }
 
@@ -60,7 +98,10 @@ export default function AcompanharPedidoPage() {
   }, [id]);
 
   function formatPrice(value: number) {
-    return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    return Number(value || 0).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
   }
 
   function formatDate(value: string) {
@@ -99,7 +140,6 @@ export default function AcompanharPedidoPage() {
     );
   }
 
-  // Descobre o status atual (padrão: pending)
   const currentStatus = pedido.order_status || "pending";
   const currentStepIndex = STATUS_STEPS.findIndex((s) => s.key === currentStatus);
   const safeIndex = currentStepIndex === -1 ? 0 : currentStepIndex;
@@ -131,7 +171,6 @@ export default function AcompanharPedidoPage() {
 
               return (
                 <div key={step.key} style={{ display: "flex", gap: 16 }}>
-                  {/* CIRCLE + LINE */}
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 24 }}>
                     <div
                       style={{
@@ -162,7 +201,6 @@ export default function AcompanharPedidoPage() {
                     )}
                   </div>
 
-                  {/* CONTENT */}
                   <div style={{ paddingBottom: 28, flex: 1 }}>
                     <div
                       style={{
@@ -194,22 +232,26 @@ export default function AcompanharPedidoPage() {
         <div style={{ borderTop: "1px dashed #e2e5dc", margin: "0 30px" }} />
         <div style={{ padding: "24px 30px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 13 }}>
-            <div>
-              <span style={{ color: "#8a8a82", fontSize: 11, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>
-                Data de retirada
-              </span>
-              <p style={{ margin: "2px 0 0", color: "#2f2a26", fontWeight: 600 }}>
-                {formatDate(pedido.data_evento)}
-              </p>
-            </div>
-            <div>
-              <span style={{ color: "#8a8a82", fontSize: 11, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>
-                Arranjo
-              </span>
-              <p style={{ margin: "2px 0 0", color: "#2f2a26", fontWeight: 600 }}>
-                Arranjo de Natal — {pedido.tamanho}
-              </p>
-            </div>
+            {pedido.data_evento && (
+              <div>
+                <span style={{ color: "#8a8a82", fontSize: 11, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>
+                  Data de retirada
+                </span>
+                <p style={{ margin: "2px 0 0", color: "#2f2a26", fontWeight: 600 }}>
+                  {formatDate(pedido.data_evento)}
+                </p>
+              </div>
+            )}
+            {pedido.isNatal && pedido.tamanho && (
+              <div>
+                <span style={{ color: "#8a8a82", fontSize: 11, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>
+                  Arranjo
+                </span>
+                <p style={{ margin: "2px 0 0", color: "#2f2a26", fontWeight: 600 }}>
+                  Arranjo de Natal — {pedido.tamanho}
+                </p>
+              </div>
+            )}
             <div>
               <span style={{ color: "#8a8a82", fontSize: 11, textTransform: "uppercase", fontWeight: 700, letterSpacing: "0.05em" }}>
                 Valor

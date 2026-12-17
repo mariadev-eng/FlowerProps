@@ -92,8 +92,7 @@ export default function PagamentoArranjoPage() {
       setIsGeneratingPix(false);
     }
   }
-
-   async function handleCardWhatsApp() {
+  async function handleCardWhatsApp() {
     if (!pedido) return;
 
     const orderId = localStorage.getItem("flower-natal-order-id");
@@ -115,6 +114,7 @@ export default function PagamentoArranjoPage() {
           description: `Arranjo de Natal - ${pedido.tamanho}`,
           customerName: pedido.nome,
           customerEmail: "cliente@email.com",
+          orderType: "NATAL",
         }),
       });
 
@@ -124,7 +124,6 @@ export default function PagamentoArranjoPage() {
         throw new Error(result.error || "Erro ao gerar link de pagamento.");
       }
 
-      // Redireciona o cliente direto para o link de pagamento do Mercado Pago
       window.location.href = result.init_point;
     } catch (err: any) {
       console.error(err);
@@ -133,7 +132,7 @@ export default function PagamentoArranjoPage() {
       setIsGeneratingCardLink(false);
     }
   }
-  
+
   function copyPixCode() {
     if (!pixData) return;
     navigator.clipboard.writeText(pixData.qrCode);
@@ -311,7 +310,7 @@ export default function PagamentoArranjoPage() {
               </p>
 
               {/* CARTÃO DE CRÉDITO */}
-              <button
+                           <button
                 type="button"
                 onClick={handleCardWhatsApp}
                 disabled={isGeneratingCardLink}
@@ -334,7 +333,7 @@ export default function PagamentoArranjoPage() {
 
               {/* TEXTO ABAIXO DO BOTÃO DE CARTÃO */}
               <p style={{ fontSize: 12, color: "#8a8a82", textAlign: "center", lineHeight: 1.6, marginBottom: 18 }}>
-                Pagamentos no cartão de crédito podem sofrer acréscimo de taxas do banco/maquininha. Ao clicar, o link seguro será enviado pelo WhatsApp do ateliê.
+                Pagamentos no cartão de crédito podem sofrer acréscimo de taxas do banco.
               </p>
             </>
           ) : (

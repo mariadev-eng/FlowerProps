@@ -5,7 +5,7 @@ import { getMercadoPagoClient } from "@/lib/mercado-pago";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { orderId, amount, description, customerName, customerEmail } = body;
+    const { orderId, amount, description, customerName, customerEmail, orderType } = body;
 
     if (!orderId || !amount) {
       return NextResponse.json(
@@ -17,12 +17,15 @@ export async function POST(request: Request) {
     const client = getMercadoPagoClient();
     const preference = new Preference(client);
 
+    const baseUrl =
+      process.env.NEXT_PUBLIC_APP_URL || "https://www.flowerprops.com.br";
+
     const result = await preference.create({
       body: {
         items: [
           {
             id: String(orderId),
-            title: description || `Arranjo de Natal #${orderId}`,
+            title: description || `Pedido FLOWER PROPS #${orderId}`,
             quantity: 1,
             unit_price: Number(amount),
             currency_id: "BRL",
@@ -32,14 +35,14 @@ export async function POST(request: Request) {
           name: customerName || "Cliente",
           email: customerEmail || "cliente@email.com",
         },
-        external_reference: String(orderId), // 👈 ID do pedido de Natal
+        external_reference: `${orderType || "ORDER"}-${orderId}`,
         back_urls: {
-          success: `${process.env.NEXT_PUBLIC_APP_URL}/acompanhar/${orderId}`,
-          failure: `${process.env.NEXT_PUBLIC_APP_URL}/encomendas-natal/pagamento`,
-          pending: `${process.env.NEXT_PUBLIC_APP_URL}/acompanhar/${orderId}`,
+          success: `${baseUrl}/acompanhar/${orderId}`,
+          pending: `${baseUrl}/acompanhar/${orderId}`,
+          failure: `${baseUrl}/pagamento`,
         },
         auto_return: "approved",
-        notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/webhooks/mercadopago`,
+        notification_url: `${baseUrl}/api/webhooks/mercadopago`,
       },
     });
 

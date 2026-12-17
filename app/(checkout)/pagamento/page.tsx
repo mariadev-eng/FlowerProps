@@ -265,29 +265,29 @@ export default function PaymentPage() {
     try {
       const orderId = await saveOrderToSupabase("card_credito");
 
-      const itemsList = cartItems
-        .map((item) => `• ${item.quantity}x ${item.name}`)
-        .join("\n");
+      // Gera o link de pagamento no Mercado Pago com external_reference = ID do pedido
+      const response = await fetch("/api/mercado-pago/create-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId,
+          amount: total,
+          description: `Pedido FLOWER PROPS #${orderId}`,
+          customerName: customerData.name,
+          customerEmail: customerData.email,
+        }),
+      });
 
-      const message = `Olá! Quero pagar com cartão de crédito.
+      const result = await response.json();
 
-📦 Pedido: #${orderId}
-💰 Valor: ${formatPrice(total)}
-👤 Cliente: ${customerData.name}
-
-Itens:
-${itemsList}
-
-Aguardo o link de pagamento. Obrigado!`;
-
-      const encodedMessage = encodeURIComponent(message);
-      const whatsappLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
-
-      window.open(whatsappLink, "_blank");
+      if (!response.ok || !result.init_point) {
+        throw new Error(result.error || "Erro ao gerar link de pagamento.");
+      }
 
       localStorage.setItem("flower-order-id", String(orderId));
 
-      setIsFinishing(false);
+      // Redireciona o cliente direto para o checkout do Mercado Pago
+      window.location.href = result.init_point;
     } catch (err: any) {
       console.error("Erro ao processar cartão:", err);
       setError(err?.message || "Erro ao processar. Tente novamente.");
@@ -453,16 +453,7 @@ Aguardo o link de pagamento. Obrigado!`;
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className="finish-payment-button"
-                  onClick={handleCardWhatsApp}
-                  disabled={isFinishing}
-                  style={{ marginTop: 16, background: "#1e40af" }}
-                >
-                  {isFinishing ? "Aguarde..." : "Pagar com crédito via WhatsApp"}
-                  {!isFinishing && <span>→</span>}
-                </button>
+                {isFinishing ? "Gerando link..." : "Pagar com cartão de crédito"}
               </section>
 
               <p className="payment-note" style={{ marginTop: 24 }}>
