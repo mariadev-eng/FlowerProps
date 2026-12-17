@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { initMercadoPago } from "@mercadopago/sdk-react";
+import { initMercadoPago, CardPayment } from "@mercadopago/sdk-react";
 import { supabase } from "@/lib/supabase";
 
 initMercadoPago(process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY!, {
   locale: "pt-BR",
 });
-
-const WHATSAPP_NUMBER = "5522992298475";
 
 type CartItem = {
   id: number;
@@ -50,6 +48,8 @@ export default function PaymentPage() {
   const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
 
   const [isFinishing, setIsFinishing] = useState(false);
+  const [isProcessingCard, setIsProcessingCard] = useState(false);
+  const [showCardBrick, setShowCardBrick] = useState(false);
   const [error, setError] = useState("");
 
   const [pixData, setPixData] = useState<{
@@ -89,7 +89,6 @@ export default function PaymentPage() {
     }
   }, []);
 
-  // 👇 FUNÇÃO QUE RESOLVE O PREÇO CORRETO (BLACK FRIDAY OU NORMAL)
   function getItemPrice(item: CartItem) {
     if (item.black_friday_price && item.black_friday_price > 0) {
       return item.black_friday_price;
@@ -158,7 +157,10 @@ export default function PaymentPage() {
         subtotal,
         delivery_fee: deliveryFee,
         total,
-        discount_percent: appliedCoupon?.discount_type === "percentage" ? appliedCoupon.discount_value : 0,
+        discount_percent:
+          appliedCoupon?.discount_type === "percentage"
+            ? appliedCoupon.discount_value
+            : 0,
         discount_amount: finalDiscount,
         payment_method: paymentMethodType,
         payment_status: "pending",
@@ -252,58 +254,13 @@ export default function PaymentPage() {
     }
   }
 
-  async function handleCardWhatsApp() {
-    setIsFinishing(true);
-    setError("");
-
-    if (!customerData) {
-      setError("Dados do cliente não encontrados.");
-      setIsFinishing(false);
-      return;
-    }
-
-    try {
-      const orderId = await saveOrderToSupabase("card_credito");
-
-      // Gera o link de pagamento no Mercado Pago com external_reference = ID do pedido
-      const response = await fetch("/api/mercado-pago/create-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          orderId,
-          amount: total,
-          description: `Pedido FLOWER PROPS #${orderId}`,
-          customerName: customerData.name,
-          customerEmail: customerData.email,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.init_point) {
-        throw new Error(result.error || "Erro ao gerar link de pagamento.");
-      }
-
-      localStorage.setItem("flower-order-id", String(orderId));
-
-      // Redireciona o cliente direto para o checkout do Mercado Pago
-      window.location.href = result.init_point;
-    } catch (err: any) {
-      console.error("Erro ao processar cartão:", err);
-      setError(err?.message || "Erro ao processar. Tente novamente.");
-      setIsFinishing(false);
-    }
-  }
-
   function copyPixCode() {
     if (!pixData) return;
     navigator.clipboard.writeText(pixData.qrCode);
     alert("Código Pix copiado! Cole no seu app do banco.");
   }
 
-  // ==========================================
-  // POLLING (Verificação automática do pagamento)
-  // ==========================================
+  // Polling do Pix
   useEffect(() => {
     if (!pixData) return;
 
@@ -320,32 +277,36 @@ export default function PaymentPage() {
           return;
         }
 
-        if (data?.payment_status === "paid" || data?.payment_status === "approved") {
+        if (
+          data?.payment_status === "paid" ||
+          data?.payment_status === "approved"
+        ) {
           clearInterval(interval);
-
           localStorage.setItem("flower-order-id", String(pixData.orderId));
           localStorage.removeItem("flower-cart");
-
-          router.push("/pedido-confirmado");
+          router.push(`/acompanhar/${pixData.orderId}`);
         }
       } catch (err) {
         console.error("Erro no polling:", err);
       }
-    }, 3000); // Verifica a cada 3 segundos
+    }, 3000);
 
     return () => clearInterval(interval);
   }, [pixData, router]);
 
   return (
     <main className="payment-page">
-      {/* HEADER CORRIGIDO */}
       <header className="payment-header">
         <div className="payment-header-inner">
-          <a href="/" className="payment-logo" style={{ display: "flex", alignItems: "center" }}>
-            <img 
-              src="/images/logonova.png" 
-              alt="FLOWER" 
-              style={{ height: "80px", width: "auto", objectFit: "contain" }} 
+          <a
+            href="/"
+            className="payment-logo"
+            style={{ display: "flex", alignItems: "center" }}
+          >
+            <img
+              src="/images/logonova.png"
+              alt="FLOWER"
+              style={{ height: "80px", width: "auto", objectFit: "contain" }}
             />
           </a>
 
@@ -397,7 +358,7 @@ export default function PaymentPage() {
             </div>
           )}
 
-          {!pixData && (
+          {!pixData && !showCardBrick && (
             <>
               <section className="payment-card payment-instructions">
                 <div className="payment-card-heading">
@@ -413,8 +374,7 @@ export default function PaymentPage() {
                   <div>
                     <strong>Simples, rápido e seguro</strong>
                     <p>
-                      Após finalizar, o QR Code será gerado pra você
-                      escanear.
+                      Após finalizar, o QR Code será gerado pra você escanear.
                     </p>
                   </div>
                 </div>
@@ -436,98 +396,233 @@ export default function PaymentPage() {
                   <span>02</span>
                   <div>
                     <h2>Cartão de crédito</h2>
-                    <p>Receba o link de pagamento pelo WhatsApp</p>
+                    <p>Pagamento seguro, sem sair do site</p>
                   </div>
                 </div>
 
-                <div className="pix-information" style={{ background: "#dbeafe" }}>
-                  <div className="pix-symbol" style={{ background: "#1e40af", fontSize: 22 }}>
+                <div
+                  className="pix-information"
+                  style={{ background: "#dbeafe" }}
+                >
+                  <div
+                    className="pix-symbol"
+                    style={{ background: "#1e40af", fontSize: 22 }}
+                  >
                     💳
                   </div>
                   <div>
-                    <strong>Link seguro do Mercado Pago</strong>
-                    <p>
-                      Você será redirecionado pro WhatsApp do ateliê pra
-                      receber o link.
-                    </p>
+                    <strong>Protegido pelo Mercado Pago</strong>
+                    <p>Preencha os dados do cartão abaixo com segurança.</p>
                   </div>
                 </div>
 
-                {isFinishing ? "Gerando link..." : "Pagar com cartão de crédito"}
+                <button
+                  type="button"
+                  className="finish-payment-button"
+                  onClick={() => setShowCardBrick(true)}
+                  style={{ marginTop: 16, background: "#1e40af" }}
+                >
+                  Pagar com cartão de crédito
+                  <span>→</span>
+                </button>
               </section>
 
               <p className="payment-note" style={{ marginTop: 24 }}>
-                💡 Dica: o Pix é aprovado na hora. Para cartão de crédito,
-                você será redirecionado pro WhatsApp do ateliê pra receber
-                o link.
+                💡 Dica: o Pix é aprovado na hora. Para cartão, o pagamento é
+                processado com segurança aqui mesmo no site.
               </p>
             </>
           )}
 
-          {/* QR CODE PIX ATIVO - SEM BOTÃO "JÁ PAGUEI" */}
-          {pixData && (
-            <>
-              <section className="payment-card payment-instructions">
-                <div className="payment-card-heading">
-                  <span>✓</span>
-                  <div>
-                    <h2>Escaneie o QR Code</h2>
-                    <p>
-                      Abra o app do seu banco e escaneie o código abaixo.
-                    </p>
-                  </div>
+          {showCardBrick && !pixData && (
+            <section className="payment-card payment-instructions">
+              <div className="payment-card-heading">
+                <span>02</span>
+                <div>
+                  <h2>Cartão de crédito</h2>
+                  <p>Preencha os dados do cartão</p>
                 </div>
+              </div>
 
-                <div className="pix-qrcode-container" style={{ textAlign: "center", padding: "30px 0" }}>
-                  <img
-                    src={`data:image/png;base64,${pixData.qrCodeBase64}`}
-                    alt="QR Code Pix"
-                    style={{ maxWidth: 260, margin: "0 auto 20px", display: "block" }}
-                  />
+              <button
+                type="button"
+                onClick={() => setShowCardBrick(false)}
+                style={{
+                  background: "transparent",
+                  border: 0,
+                  color: "#7a7a72",
+                  fontSize: 12,
+                  textDecoration: "underline",
+                  cursor: "pointer",
+                  marginBottom: 16,
+                }}
+              >
+                ← Escolher outra forma de pagamento
+              </button>
 
-                  <button
-                    type="button"
-                    className="button button-primary dark"
-                    onClick={copyPixCode}
-                    style={{ marginTop: 10 }}
-                  >
-                    Copiar código Pix
-                  </button>
+              <CardPayment
+                initialization={{ amount: total }}
+                customization={{
+                  paymentMethods: {
+                    types: {
+                      excluded: ["debit_card"],
+                    },
+                  },
+                }}
+                onSubmit={async (formData) => {
+                  setIsProcessingCard(true);
+                  setError("");
 
-                  {/* INDICADOR DE ESPERA */}
-                  <div style={{ 
-                    marginTop: 30, 
-                    padding: 20, 
-                    background: "#f0fdf4", 
+                  try {
+                    const orderId = await saveOrderToSupabase("card_credito");
+
+                    const response = await fetch("/api/mercado-pago/process", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        token: formData.token,
+                        payment_method_id: formData.payment_method_id,
+                        installments: formData.installments,
+                        transaction_amount: total,
+                        payer: {
+                          email:
+                            customerData?.email || "cliente@email.com",
+                          first_name:
+                            customerData?.name?.split(" ")[0] || "Cliente",
+                          last_name:
+                            customerData?.name
+                              ?.split(" ")
+                              .slice(1)
+                              .join(" ") || "Flower",
+                        },
+                        description: `Pedido FLOWER PROPS #${orderId}`,
+                        external_reference: `FLOWER-${orderId}`,
+                        device_id: (formData as any).device_id,
+                      }),
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok || result.status !== "approved") {
+                      throw new Error(
+                        result.error ||
+                          "Pagamento não aprovado. Verifique os dados do cartão."
+                      );
+                    }
+
+                    localStorage.setItem("flower-order-id", String(orderId));
+                    localStorage.removeItem("flower-cart");
+
+                    router.push(`/acompanhar/${orderId}`);
+                  } catch (err: any) {
+                    console.error("Erro no pagamento do cartão:", err);
+                    setError(
+                      err?.message ||
+                        "Erro ao processar o pagamento. Verifique os dados do cartão."
+                    );
+                  } finally {
+                    setIsProcessingCard(false);
+                  }
+                }}
+              />
+
+              {isProcessingCard && (
+                <p
+                  style={{
+                    textAlign: "center",
+                    fontSize: 13,
+                    color: "#7a7a72",
+                    marginTop: 16,
+                  }}
+                >
+                  Processando pagamento...
+                </p>
+              )}
+            </section>
+          )}
+
+          {pixData && (
+            <section className="payment-card payment-instructions">
+              <div className="payment-card-heading">
+                <span>✓</span>
+                <div>
+                  <h2>Escaneie o QR Code</h2>
+                  <p>Abra o app do seu banco e escaneie o código abaixo.</p>
+                </div>
+              </div>
+
+              <div
+                className="pix-qrcode-container"
+                style={{ textAlign: "center", padding: "30px 0" }}
+              >
+                <img
+                  src={`data:image/png;base64,${pixData.qrCodeBase64}`}
+                  alt="QR Code Pix"
+                  style={{
+                    maxWidth: 260,
+                    margin: "0 auto 20px",
+                    display: "block",
+                  }}
+                />
+
+                <button
+                  type="button"
+                  className="button button-primary dark"
+                  onClick={copyPixCode}
+                  style={{ marginTop: 10 }}
+                >
+                  Copiar código Pix
+                </button>
+
+                <div
+                  style={{
+                    marginTop: 30,
+                    padding: 20,
+                    background: "#f0fdf4",
                     border: "1px solid #bbf7d0",
                     borderRadius: 8,
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
-                    gap: 12
-                  }}>
-                    <div style={{ 
-                      width: 24, 
-                      height: 24, 
-                      border: "3px solid #166534", 
-                      borderTopColor: "transparent", 
+                    gap: 12,
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 24,
+                      height: 24,
+                      border: "3px solid #166534",
+                      borderTopColor: "transparent",
                       borderRadius: "50%",
-                      animation: "spin 1s linear infinite"
-                    }} />
-                    <p style={{ color: "#166534", fontWeight: 600, margin: 0 }}>
-                      Aguardando confirmação do pagamento...
-                    </p>
-                    <p style={{ fontSize: 12, color: "#166534", margin: 0, opacity: 0.8 }}>
-                      A página vai mudar automaticamente assim que o Pix for identificado.
-                    </p>
-                  </div>
+                      animation: "spin 1s linear infinite",
+                    }}
+                  />
+                  <p
+                    style={{
+                      color: "#166534",
+                      fontWeight: 600,
+                      margin: 0,
+                    }}
+                  >
+                    Aguardando confirmação do pagamento...
+                  </p>
+                  <p
+                    style={{
+                      fontSize: 12,
+                      color: "#166534",
+                      margin: 0,
+                      opacity: 0.8,
+                    }}
+                  >
+                    A página vai mudar automaticamente assim que o Pix for
+                    identificado.
+                  </p>
                 </div>
-              </section>
-            </>
+              </div>
+            </section>
           )}
         </section>
 
-        {/* RESUMO */}
         <aside className="payment-summary">
           <div className="payment-summary-heading">
             <span>RESUMO</span>
