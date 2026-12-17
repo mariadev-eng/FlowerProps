@@ -93,7 +93,7 @@ export default function PagamentoArranjoPage() {
     }
   }
 
-  async function handleCardWhatsApp() {
+   async function handleCardWhatsApp() {
     if (!pedido) return;
 
     const orderId = localStorage.getItem("flower-natal-order-id");
@@ -106,7 +106,6 @@ export default function PagamentoArranjoPage() {
     setError("");
 
     try {
-      // Gera o link de pagamento no Mercado Pago com o external_reference = orderId
       const response = await fetch("/api/mercado-pago/create-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -125,17 +124,8 @@ export default function PagamentoArranjoPage() {
         throw new Error(result.error || "Erro ao gerar link de pagamento.");
       }
 
-      const linkPagamento = result.init_point;
-
-      const mensagem = `Olá! Quero pagar o meu arranjo de Natal com *Cartão de Crédito* 💳
-
-
-🔗 Link de pagamento: ${linkPagamento}
-
-Estou ciente das possíveis taxas do banco.`;
-
-      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
-      window.open(waUrl, "_blank");
+      // Redireciona o cliente direto para o link de pagamento do Mercado Pago
+      window.location.href = result.init_point;
     } catch (err: any) {
       console.error(err);
       setError(err?.message || "Erro ao gerar link de pagamento.");
@@ -143,7 +133,7 @@ Estou ciente das possíveis taxas do banco.`;
       setIsGeneratingCardLink(false);
     }
   }
-
+  
   function copyPixCode() {
     if (!pixData) return;
     navigator.clipboard.writeText(pixData.qrCode);
