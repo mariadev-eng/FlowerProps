@@ -6275,3 +6275,20 @@ body {
     grid-template-columns: 1fr;
   }
 }
+/* Botão "Adicionar ao carrinho" da página do produto */
+.product-detail-button {
+  background-color: #4A0E17 !important;
+  border-color: #4A0E17 !important;
+  color: #fff !important;
+}
+
+.product-detail-button:hover {
+  background-color: #350910 !important;
+  border-color: #350910 !important;
+}
+
+.product-detail-button:disabled {
+  background-color: #9ca3af !important;
+  border-color: #9ca3af !important;
+  cursor: not-allowed;
+}
