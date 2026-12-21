@@ -11,7 +11,7 @@ const HORARIOS_RETIRADA = [
 ];
 
 const DESCRICAO_PADRAO =
-  "Todos os arranjos seguem o mesmo padrão natalino de flores, mudando apenas o tamanho. Uma composição elegante e acolhedora para iluminar a sua ceia e celebrar o Natal com quem você ama.";
+  "Cada arranjo é criado com o mesmo cuidado, flores selecionadas, tons que remetem à magia do Natal e um acabamento elegante. Escolha o tamanho ideal para a sua ceia, a sua mesa ou para presentear alguém especial.";
 
 export default function EncomendasNatalPage() {
   const router = useRouter();
@@ -129,7 +129,7 @@ export default function EncomendasNatalPage() {
               Padrão Natalino
             </span>
             <h3 style={{ fontFamily: "var(--serif)", color: "#1e3a29", fontSize: 26, margin: "0 0 12px" }}>
-              Arranjos feitos com carinho
+               A magia do Natal em forma de flores
             </h3>
             <p style={{ color: "#7a7a72", fontSize: 14, lineHeight: 1.7, margin: 0 }}>
               {DESCRICAO_PADRAO}
