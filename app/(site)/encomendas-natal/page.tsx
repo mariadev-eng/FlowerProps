@@ -10,6 +10,9 @@ const HORARIOS_RETIRADA = [
   "15:00", "15:30", "16:00", "16:30", "17:00", "17:30", "18:00",
 ];
 
+const DESCRICAO_PADRAO =
+  "Todos os arranjos seguem o mesmo padrão natalino de flores, mudando apenas o tamanho. Uma composição elegante e acolhedora para iluminar a sua ceia e celebrar o Natal com quem você ama.";
+
 export default function EncomendasNatalPage() {
   const router = useRouter();
 
@@ -17,7 +20,6 @@ export default function EncomendasNatalPage() {
   const [dataEvento, setDataEvento] = useState("");
   const [horarioRetirada, setHorarioRetirada] = useState("");
   const [tamanho, setTamanho] = useState("");
-  const [detalhes, setDetalhes] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   function selecionarTamanho(tamanhoSelecionado: string) {
@@ -41,15 +43,13 @@ export default function EncomendasNatalPage() {
       dataEvento,
       horarioRetirada,
       tamanho,
-      detalhes,
+      detalhes: DESCRICAO_PADRAO,
       valor: valorBase,
     };
 
     localStorage.setItem("flower-natal-pedido", JSON.stringify(dadosPedido));
 
     try {
-      console.log("1. Iniciando insert...");
-
       const { data: inserted, error } = await supabase
         .from("christmas_quotes")
         .insert([{
@@ -57,15 +57,13 @@ export default function EncomendasNatalPage() {
           data_evento: dataEvento,
           tipo_arranjo: "Retirada na loja",
           tamanho: tamanho,
-          detalhes: detalhes,
+          detalhes: DESCRICAO_PADRAO,
           valor: valorBase,
           payment_status: "pendente",
           payment_method: "pix"
         }])
         .select()
         .single();
-
-      console.log("2. Resultado do insert:", { inserted, error });
 
       if (error || !inserted) {
         console.error("Erro ao salvar pedido:", error);
@@ -74,9 +72,7 @@ export default function EncomendasNatalPage() {
         return;
       }
 
-      console.log("3. ID do pedido:", inserted.id);
       localStorage.setItem("flower-natal-order-id", String(inserted.id));
-      console.log("4. localStorage salvo:", localStorage.getItem("flower-natal-order-id"));
 
       router.push("/encomendas-natal/pagamento");
     } catch (err) {
@@ -113,6 +109,32 @@ export default function EncomendasNatalPage() {
               <div style={{ color: "#b88a44", fontSize: 20, fontWeight: 700 }}>{opcao.preco}</div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* IMAGEM DE DEMONSTRAÇÃO + DESCRIÇÃO */}
+      <section style={{ maxWidth: "1100px", margin: "0 auto 40px", padding: "0 20px", position: "relative", zIndex: 10 }}>
+        <div style={{
+          background: "#fff",
+          borderRadius: 8,
+          overflow: "hidden",
+          boxShadow: "0 10px 30px rgba(0,0,0,0.06)",
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+        }}>
+          <div style={{ minHeight: 260, background: `url('https://stqpsaaxejtjhkbyapys.supabase.co/storage/v1/object/public/banners/arranjonatal.jpeg') center/cover` }} />
+
+          <div style={{ padding: "32px 28px", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+            <span style={{ color: "#b88a44", fontSize: 11, fontWeight: 700, letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 10 }}>
+              Padrão Natalino
+            </span>
+            <h3 style={{ fontFamily: "var(--serif)", color: "#1e3a29", fontSize: 26, margin: "0 0 12px" }}>
+              Arranjos feitos com carinho
+            </h3>
+            <p style={{ color: "#7a7a72", fontSize: 14, lineHeight: 1.7, margin: 0 }}>
+              {DESCRICAO_PADRAO}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -166,16 +188,11 @@ export default function EncomendasNatalPage() {
               Tamanho / Hastes
               <select required value={tamanho} onChange={(e) => setTamanho(e.target.value)} style={{ padding: "14px", borderRadius: 4, border: "1px solid #d1d5db", background: "#fff" }}>
                 <option value="" disabled>Selecione...</option>
-                <option value="PP (15 hastes)">PP (15 hastes)</option>
-                <option value="Pequeno (25 hastes)">Pequeno (25 hastes)</option>
-                <option value="Médio (35 hastes)">Médio (35 hastes)</option>
-                <option value="Grande (45 hastes)">Grande (45 hastes)</option>
+                <option value="PP (15 hastes)">PP (15 hastes) — R$ 160,00</option>
+                <option value="Pequeno (25 hastes)">Pequeno (25 hastes) — R$ 250,00</option>
+                <option value="Médio (35 hastes)">Médio (35 hastes) — R$ 360,00</option>
+                <option value="Grande (45 hastes)">Grande (45 hastes) — R$ 450,00</option>
               </select>
-            </label>
-
-            <label style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, fontWeight: 600, color: "#3f493b" }}>
-              Detalhes do Arranjo (Cores, flores preferidas, etc)
-              <textarea required rows={4} value={detalhes} onChange={(e) => setDetalhes(e.target.value)} placeholder="Ex: Gostaria de um arranjo com flores vermelhas e detalhes dourados." style={{ padding: "14px", borderRadius: 4, border: "1px solid #d1d5db", resize: "vertical" }} />
             </label>
 
             <div style={{ padding: "16px", background: "#fdf3f3", border: "1px solid #f5c2c7", borderRadius: 6, color: "#7a1e1e", fontSize: 13, textAlign: "center" }}>
