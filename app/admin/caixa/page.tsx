@@ -288,21 +288,23 @@ function FilaPedidos() {
 
     // 1. Pedidos Normais (Criados a partir de 1º de Novembro e que NÃO foram entregues/cancelados)
     let query = supabase
-      .from("orders")
-      .select(`*, order_items:order_items(*)`)
-      .in("order_status", ["pending", "confirmed"]) // 👈 Pega pendentes e confirmados
-      .gte("created_at", startOfNovember)           // 👈 Feitos a partir de Novembro
-      .order("created_at", { ascending: true });
+  .from("orders")
+  .select(`*, order_items:order_items(*)`)
+  .eq("order_status", "confirmed")   // 👈 só confirmados (não mostra pendentes)
+  .eq("payment_status", "paid")      // 👈 só pagos
+  .gte("created_at", startOfNovember)
+  .order("created_at", { ascending: true });
 
     // Mantém o filtro de "Hoje" ou "Últimos 7 dias" se o usuário clicar no topo
     if (dateCondition) query = query.gte("created_at", dateCondition);
     const { data: normalOrders } = await query;
 
-    // 2. Pedidos de Natal (Criados a partir de 1º de Novembro)
+       // 2. Pedidos de Natal (Criados a partir de 1º de Novembro e JÁ PAGOS)
     let natalQuery = supabase
       .from("christmas_quotes")
       .select("*")
-      .gte("created_at", startOfNovember) // 👈 Feitos a partir de Novembro
+      .eq("payment_status", "paid")        
+      .gte("created_at", startOfNovember)
       .order("created_at", { ascending: true });
 
     if (dateCondition) natalQuery = natalQuery.gte("created_at", dateCondition);
