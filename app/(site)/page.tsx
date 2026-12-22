@@ -96,9 +96,16 @@ export default function Home() {
           </h1>
           <p>Transforme o fim de ano em memórias inesquecíveis com nossos arranjos e presentes exclusivos para as festas.</p>
           <div className="hero-buttons">
-            <Link href="/colecao-natal" className="button button-primary">
-              Ver Coleção de Natal
-            </Link>
+            <Link
+  href="/colecao-natal"
+  className="button button-primary"
+  style={{
+    border: "1px solid #fff",
+    color: "#fff",
+  }}
+>
+  Ver Coleção de Natal
+</Link>
             <a href="#assinaturas" className="button button-outline">Conhecer assinaturas</a>
           </div>
         </div>
@@ -109,7 +116,7 @@ export default function Home() {
         <div className="section-heading centered" style={{ marginBottom: 40 }}>
           <span className="eyebrow" style={{ color: "#b88a44" }}>ESPÍRITO DE NATAL</span>
           <h2 style={{ fontFamily: "var(--serif)", color: "#1e3a29", fontSize: "42px" }}>
-            A nossa <em>Coleção de Natal</em>
+            Flores que <em>Celebram o Natal</em>
           </h2>
           <p style={{ color: "#7a7a72", marginTop: 10, maxWidth: 600, margin: "10px auto" }}>
             Encontre o presente perfeito ou a decoração ideal para iluminar a sua ceia.

@@ -6292,3 +6292,13 @@ body {
   border-color: #9ca3af !important;
   cursor: not-allowed;
 }
+.hero .button-primary {
+  background-color: #4A0E17 !important;
+  border: 1px solid #fff !important;
+  color: #fff !important;
+}
+
+.hero .button-primary:hover {
+  background-color: #350910 !important;
+  border-color: #fff !important;
+}

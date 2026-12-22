@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 type OrderItem = {
@@ -22,8 +22,8 @@ type Order = {
   customer_email: string;
   delivery_method: string;
   delivery_day: string | null;
-  scheduled_date: string | null; // 👈 ADICIONADO
-  scheduled_time: string | null; // 👈 ADICIONADO
+  scheduled_date: string | null;
+  scheduled_time: string | null;
   cep: string | null;
   street: string | null;
   number: string | null;
@@ -38,10 +38,13 @@ type Order = {
   created_at: string;
   payment_status: string;
   order_items: OrderItem[];
+  isNatal?: boolean;
+  tamanho?: string;
 };
 
 export default function ImprimirPedidoPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const orderId = Number(params?.id);
 
   const [order, setOrder] = useState<Order | null>(null);
@@ -52,14 +55,69 @@ export default function ImprimirPedidoPage() {
     async function loadOrder() {
       if (!orderId) return;
 
+      const tipo = searchParams.get("tipo");
+      const isNatal = tipo === "natal";
+
+      if (isNatal) {
+        // Buscar da tabela christmas_quotes
+        const { data, error } = await supabase
+          .from("christmas_quotes")
+          .select("*")
+          .eq("id", orderId)
+          .single();
+
+        if (error || !data) {
+          console.error("Erro ao carregar pedido de Natal:", error);
+          setIsLoading(false);
+          return;
+        }
+
+        // Adaptar o formato do pedido de Natal para o formato Order
+        setOrder({
+          id: data.id,
+          customer_name: data.nome,
+          customer_phone: "Via Site",
+          customer_email: "",
+          delivery_method: "pickup",
+          delivery_day: null,
+          scheduled_date: data.data_evento,
+          scheduled_time: null,
+          cep: null,
+          street: null,
+          number: null,
+          complement: null,
+          neighborhood: null,
+          city: null,
+          observation: data.detalhes,
+          subtotal: data.valor || 0,
+          delivery_fee: 0,
+          total: data.valor || 0,
+          payment_method: data.payment_method || "pix",
+          created_at: data.created_at,
+          payment_status: data.payment_status || "pending",
+          isNatal: true,
+          tamanho: data.tamanho,
+          order_items: [
+            {
+              id: 1,
+              product_name: `Arranjo de Natal — ${data.tamanho}`,
+              product_price: data.valor || 0,
+              quantity: 1,
+              subtotal: data.valor || 0,
+              selected_flowers: null,
+              selected_color: null,
+              custom_message: data.detalhes || null,
+            },
+          ],
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      // Pedido normal: buscar da tabela orders
       const { data, error } = await supabase
         .from("orders")
-        .select(
-          `
-          *,
-          order_items:order_items(*)
-        `
-        )
+        .select(`*, order_items:order_items(*)`)
         .eq("id", orderId)
         .single();
 
@@ -74,7 +132,7 @@ export default function ImprimirPedidoPage() {
     }
 
     loadOrder();
-  }, [orderId]);
+  }, [orderId, searchParams]);
 
   function formatPrice(value: number) {
     return value.toLocaleString("pt-BR", {
@@ -94,15 +152,18 @@ export default function ImprimirPedidoPage() {
     });
   }
 
-  // 👇 NOVA FUNÇÃO: Formatar a data de entrega agendada bonitinha
   function formatScheduledDate(dateStr: string | null) {
     if (!dateStr) return "";
     const date = new Date(dateStr + "T12:00:00");
-    
+
     const dayName = date.toLocaleDateString("pt-BR", { weekday: "long" });
     const formattedDayName = dayName.charAt(0).toUpperCase() + dayName.slice(1);
-    const formattedDate = date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
-    
+    const formattedDate = date.toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+
     return `${formattedDayName}, ${formattedDate}`;
   }
 
@@ -174,7 +235,7 @@ export default function ImprimirPedidoPage() {
           fontSize: isThermal ? 11 : 13,
           color: "#000",
           background: "#fff",
-          paddingTop: isThermal ? 60 : 80, // Compensa a barra fixa em cima
+          paddingTop: isThermal ? 60 : 80,
         }}
       >
         {/* Header */}
@@ -205,7 +266,7 @@ export default function ImprimirPedidoPage() {
               marginTop: 4,
             }}
           >
-            PEDIDO #{order.id}
+            {order.isNatal ? `ARRANJO DE NATAL #${order.id}` : `PEDIDO #${order.id}`}
           </div>
         </div>
 
@@ -232,7 +293,11 @@ export default function ImprimirPedidoPage() {
             marginTop: 8,
           }}
         >
-          {order.delivery_method === "delivery" ? (
+          {order.isNatal ? (
+            <div style={{ fontWeight: 700, marginBottom: 4 }}>
+              🏪 RETIRADA NO ATELIÊ
+            </div>
+          ) : order.delivery_method === "delivery" ? (
             <>
               <div style={{ fontWeight: 700, marginBottom: 4 }}>
                 🚚 ENTREGA
@@ -246,16 +311,15 @@ export default function ImprimirPedidoPage() {
                 {order.complement && ` — ${order.complement}`}
               </div>
               <div>{order.neighborhood}</div>
-              <div>
-                {order.city}
-              </div>
+              <div>{order.city}</div>
               {order.cep && <div>CEP {order.cep}</div>}
             </>
           ) : (
-            <div style={{ fontWeight: 700, marginBottom: 4 }}>🏪 RETIRADA NO ATELIÊ</div>
+            <div style={{ fontWeight: 700, marginBottom: 4 }}>
+              🏪 RETIRADA NO ATELIÊ
+            </div>
           )}
 
-          {/* 👇 NOVO BLOCO: DATA DE ENTREGA AGENDADA EM DESTAQUE */}
           {(order.scheduled_date || order.scheduled_time) && (
             <div
               style={{
@@ -268,8 +332,10 @@ export default function ImprimirPedidoPage() {
                 fontSize: isThermal ? 11 : 13,
               }}
             >
-              📅 <strong>DATA DE ENTREGA:</strong>{" "}
-              {order.scheduled_date ? formatScheduledDate(order.scheduled_date) : "Não agendada"}
+              📅 <strong>{order.isNatal ? "DATA DE RETIRADA:" : "DATA DE ENTREGA:"}</strong>{" "}
+              {order.scheduled_date
+                ? formatScheduledDate(order.scheduled_date)
+                : "Não agendada"}
               {order.scheduled_time && ` às ${order.scheduled_time}`}
             </div>
           )}
@@ -293,7 +359,6 @@ export default function ImprimirPedidoPage() {
                 <span>{formatPrice(item.subtotal)}</span>
               </div>
 
-              {/* Cor escolhida */}
               {item.selected_color && (
                 <div
                   style={{
@@ -306,7 +371,6 @@ export default function ImprimirPedidoPage() {
                 </div>
               )}
 
-              {/* Flores escolhidas */}
               {item.selected_flowers && item.selected_flowers.length > 0 && (
                 <div
                   style={{
@@ -320,7 +384,6 @@ export default function ImprimirPedidoPage() {
                 </div>
               )}
 
-              {/* Mensagem personalizada */}
               {item.custom_message && (
                 <div
                   style={{
@@ -380,7 +443,9 @@ export default function ImprimirPedidoPage() {
               fontSize: isThermal ? 10 : 11,
             }}
           >
-            {order.payment_status === "paid" ? `Pago via ${order.payment_method}` : `⚠️ AGUARDANDO PAGAMENTO (${order.payment_method})`}
+            {order.payment_status === "paid"
+              ? `Pago via ${order.payment_method}`
+              : `⚠️ AGUARDANDO PAGAMENTO (${order.payment_method})`}
           </div>
         </div>
 

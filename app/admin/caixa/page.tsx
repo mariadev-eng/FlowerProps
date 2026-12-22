@@ -423,9 +423,9 @@ function FilaPedidos() {
     setOrders((current) => current.filter((o) => o.id !== id));
   }
 
-  function handlePrint(orderId: number) {
-    window.open(`/admin/caixa/imprimir/${orderId}`, "_blank");
-  }
+  function handlePrint(orderId: number, isNatal: boolean = false) {
+  window.open(`/admin/caixa/imprimir/${orderId}${isNatal ? "?tipo=natal" : ""}`, "_blank");
+}
 
   function formatPrice(value: number) {
     return value.toLocaleString("pt-BR", {
@@ -847,7 +847,7 @@ Qualquer dúvida, estamos à disposição!`;
                
 
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                {!order.isNatal && (
+                
                   <button
                     type="button"
                     onClick={() => handlePrint(order.id)}
@@ -856,7 +856,7 @@ Qualquer dúvida, estamos à disposição!`;
                   >
                     🖨️ Imprimir
                   </button>
-                )}
+                
 
                 {!order.isNatal && (
                   <button

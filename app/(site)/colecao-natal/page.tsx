@@ -82,8 +82,8 @@ export default function ColecaoNatalPage() {
           lineHeight: 1.1,
           fontWeight: 500
         }}>
-          A nossa Coleção<br />
-          de Natal.
+          Flores que celebram<br />
+          o Natal.
         </h1>
         
         <p style={{ 
