@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Payment } from "mercadopago";
 import { getMercadoPagoClient } from "@/lib/mercado-pago";
+import { supabase } from "@/lib/supabase";
 
 export async function POST(request: Request) {
   try {
@@ -85,6 +86,33 @@ export async function POST(request: Request) {
       body: paymentBody,
       requestOptions,
     });
+
+    // ==========================================
+    // ATUALIZAR O PEDIDO NO SUPABASE
+    // ==========================================
+
+    const externalRef = external_reference || "";
+    const [prefix, orderId] = externalRef.split("-");
+
+    if (orderId) {
+      if (prefix === "NATAL") {
+        await supabase
+          .from("christmas_quotes")
+          .update({
+            payment_status: result.status === "approved" ? "paid" : "pending",
+            order_status: result.status === "approved" ? "confirmed" : "pending",
+          })
+          .eq("id", orderId);
+      } else {
+        await supabase
+          .from("orders")
+          .update({
+            payment_status: result.status === "approved" ? "paid" : "pending",
+            order_status: result.status === "approved" ? "confirmed" : "pending",
+          })
+          .eq("id", orderId);
+      }
+    }
 
     // ==========================================
     // DEVOLVER PRO FRONTEND

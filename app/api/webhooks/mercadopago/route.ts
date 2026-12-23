@@ -44,12 +44,18 @@ export async function POST(request: Request) {
     if (prefix === "NATAL") {
       await supabase
         .from("christmas_quotes")
-        .update({ payment_status: "paid" })
+        .update({
+          payment_status: "paid",
+          order_status: "confirmed",
+        })
         .eq("id", orderId);
     } else {
       await supabase
         .from("orders")
-        .update({ payment_status: "paid" })
+        .update({
+          payment_status: "paid",
+          order_status: "confirmed",
+        })
         .eq("id", orderId);
     }
 
